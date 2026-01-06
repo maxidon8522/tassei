@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock the database module
-vi.mock("./db", () => ({
+vi.mock("../db", () => ({
   getRejectedActionsByUser: vi.fn(),
   updateAction: vi.fn(),
   resubmitAction: vi.fn(),
 }));
 
-import * as db from "./db";
+import * as db from "../db";
 
 describe("Rejected Action Resubmit Feature", () => {
   beforeEach(() => {

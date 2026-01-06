@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import * as db from './db';
+import * as db from '../db';
 
 describe('Action Mention and Collaborator Functions', () => {
   // Test that the database functions exist and are callable

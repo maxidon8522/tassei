@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { appRouter } from "./routers";
+import { appRouter } from "../routers";
 import { COOKIE_NAME } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
 
 // Mock the database functions
-vi.mock("./db", () => ({
+vi.mock("../db", () => ({
   getAllGoals: vi.fn().mockResolvedValue([
     { id: 1, title: "Company Goal", level: "company", status: "active", currentValue: 50, targetValue: 100 },
     { id: 2, title: "Department Goal", level: "department", parentGoalId: 1, status: "active", currentValue: 30, targetValue: 100 },

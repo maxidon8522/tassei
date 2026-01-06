@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as db from './db';
+import * as db from '../db';
 
 // Mock the database module
-vi.mock('./db', async () => {
+vi.mock('../db', async () => {
   const actual = await vi.importActual('./db');
   return {
     ...actual,

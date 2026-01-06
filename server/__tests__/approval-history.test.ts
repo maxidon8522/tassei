@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock the database module
-vi.mock("./db", () => ({
+vi.mock("../db", () => ({
   getApprovalHistoryForAction: vi.fn(),
   recordApprovalDecision: vi.fn(),
   recordActionSubmission: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock("./db", () => ({
   getReactionCountsWithUsers: vi.fn(),
 }));
 
-import * as db from "./db";
+import * as db from "../db";
 
 describe("Approval History Functions", () => {
   beforeEach(() => {

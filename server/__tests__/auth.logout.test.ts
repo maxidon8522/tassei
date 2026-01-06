@@ -1,4 +1,4 @@
-import { appRouter } from "./routers";
+import { appRouter } from "../routers";
 import { COOKIE_NAME } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
 
