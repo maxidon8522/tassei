@@ -1,0 +1,104 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1766128884626,
+      "tag": "0000_friendly_scream",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1766128975472,
+      "tag": "0001_nostalgic_nehzno",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1766223660159,
+      "tag": "0002_ordinary_yellow_claw",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1766225152595,
+      "tag": "0003_productive_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1766227265631,
+      "tag": "0004_cooing_cassandra_nova",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1766228282795,
+      "tag": "0005_flowery_guardsmen",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1766229486918,
+      "tag": "0006_third_starjammers",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1766231816607,
+      "tag": "0007_supreme_praxagora",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1766233254464,
+      "tag": "0008_blushing_songbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1766233376831,
+      "tag": "0009_wakeful_daredevil",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1766234907200,
+      "tag": "0010_tense_karnak",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1766241121968,
+      "tag": "0011_loose_stepford_cuckoos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1766242710524,
+      "tag": "0012_complete_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "5",
+      "when": 1766244081153,
+      "tag": "0013_aberrant_rhino",
+      "breakpoints": true
+    }
+  ]
+}

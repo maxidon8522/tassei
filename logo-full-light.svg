@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="280" height="70" viewBox="0 0 280 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 腕のアウトライン（拳から肘まで） -->
+  <path d="M12 15 C9 18 8 22 9 26 L10 36 C11 43 14 50 19 53 C24 56 33 56 40 53 C47 50 53 47 55 44" 
+        stroke="#1a1a1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <!-- 上腕二頭筋の盛り上がり -->
+  <path d="M20 32 C23 27 30 26 37 29 C40 31 42 34 40 36" 
+        stroke="#1a1a1a" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <!-- 前腕の筋肉ライン -->
+  <path d="M26 42 C29 41 32 42 34 46" 
+        stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <!-- 3本の縦線（エネルギー/達成感） -->
+  <line x1="29" y1="12" x2="29" y2="21" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="34" y1="9" x2="34" y2="19" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="39" y1="12" x2="39" y2="21" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- TASSEI テキスト -->
+  <text x="68" y="47" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#1a1a1a">TASSEI</text>
+</svg>

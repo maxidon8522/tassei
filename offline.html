@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>オフライン - TASSEI</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    
+    /* Light theme (default) */
+    body {
+      background-color: #ffffff;
+      color: #1a1a1a;
+    }
+    
+    /* Dark theme */
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #0a0a0a;
+        color: #fafafa;
+      }
+    }
+    
+    .container {
+      max-width: 400px;
+    }
+    
+    .icon {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 24px;
+    }
+    
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    
+    p {
+      font-size: 16px;
+      opacity: 0.7;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    
+    .retry-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    
+    /* Light theme button */
+    .retry-btn {
+      background-color: #1a1a1a;
+      color: #ffffff;
+    }
+    
+    /* Dark theme button */
+    @media (prefers-color-scheme: dark) {
+      .retry-btn {
+        background-color: #ffffff;
+        color: #1a1a1a;
+      }
+    }
+    
+    .retry-btn:hover {
+      opacity: 0.9;
+    }
+    
+    .retry-btn:active {
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <svg class="icon" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="55" stroke="currentColor" stroke-width="2" opacity="0.2"/>
+      <path d="M40 75 L55 60 L40 45" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M80 75 L65 60 L80 45" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="60" cy="60" r="8" fill="currentColor" opacity="0.3"/>
+    </svg>
+    
+    <h1>オフラインです</h1>
+    <p>インターネット接続がありません。接続を確認して、もう一度お試しください。</p>
+    
+    <button class="retry-btn" onclick="location.reload()">
+      再試行
+    </button>
+  </div>
+</body>
+</html>
