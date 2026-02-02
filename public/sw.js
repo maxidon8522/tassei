@@ -1,21 +1,19 @@
 // TASSEI Service Worker
-// Version: 1.0.0
+// Version: 1.0.1
 
-const CACHE_NAME = 'tassei-cache-v1';
+const CACHE_NAME = 'tassei-cache-v2';
 const OFFLINE_URL = '/offline.html';
 
-// Assets to cache on install
+// Assets to cache on install (only existing files)
 const PRECACHE_ASSETS = [
   '/',
   '/offline.html',
-  '/favicon.ico',
-  '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
   '/pwa-icon-light-192x192.png',
   '/pwa-icon-light-512x512.png',
-  '/pwa-icon-dark-192x192.png',
   '/pwa-icon-dark-512x512.png',
+  '/android-chrome-512x512.png',
 ];
 
 // Install event - cache essential assets
