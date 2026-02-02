@@ -28,10 +28,12 @@ import MemberProfilePage from "./pages/MemberProfile";
 import TeamDetailPage from "./pages/TeamDetail";
 import NotificationSettingsPage from "./pages/NotificationSettings";
 import TeamCalendarPage from "./pages/TeamCalendar";
+import LoginPage from "./pages/Login";
 
 function Router() {
   return (
     <Switch>
+      <Route path="/login" component={LoginPage} />
       <Route path="/join" component={JoinPage} />
       <Route path="/" component={Home} />
       <Route path="/goals" component={GoalsPage} />

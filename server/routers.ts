@@ -32,6 +32,20 @@ export const appRouter = router({
       ctx.res.clearCookie?.("session");
       return { success: true };
     }),
+    mockLogin: publicProcedure
+      .input(z.object({ userId: z.number() }))
+      .mutation(({ ctx, input }) => {
+        const user = mockStore.getUserById(input.userId);
+        if (!user) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "ユーザーが見つかりません" });
+        }
+        // Set cookie for session (in real app, would use proper session management)
+        ctx.res.cookie?.("mockUserId", String(input.userId), { 
+          httpOnly: true, 
+          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        });
+        return { success: true, user };
+      }),
   }),
 
   // ============================================
