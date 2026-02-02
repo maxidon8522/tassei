@@ -34,3 +34,10 @@ Thumbs.db
 *.tmp
 *.temp
 
+# Database
+*.db
+sqlite.db
+drizzle/
+
+# Vercel
+.vercel

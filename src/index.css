@@ -1,0 +1,301 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* 🎨 TASSEI カラフルテーマ - 楽しく入力したくなるデザイン */
+    --background: 220 20% 97%;
+    --foreground: 230 25% 18%;
+    --card: 0 0% 100%;
+    --card-foreground: 230 25% 18%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 230 25% 18%;
+    
+    /* プライマリ: 鮮やかな紫〜青のグラデーション感 */
+    --primary: 250 84% 54%;
+    --primary-foreground: 0 0% 100%;
+    
+    /* セカンダリ: 柔らかいラベンダー */
+    --secondary: 250 60% 96%;
+    --secondary-foreground: 250 60% 30%;
+    
+    /* ミュート: 薄いグレー紫 */
+    --muted: 230 20% 94%;
+    --muted-foreground: 230 15% 50%;
+    
+    /* アクセント: ティール/シアン */
+    --accent: 175 70% 92%;
+    --accent-foreground: 175 70% 30%;
+    
+    /* 破壊的: コーラルレッド */
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --border: 230 20% 90%;
+    --input: 230 20% 90%;
+    --ring: 250 84% 54%;
+    --radius: 0.75rem;
+    
+    /* チャートカラー - ビビッドで楽しい */
+    --chart-1: 340 82% 60%;  /* ピンク */
+    --chart-2: 175 70% 45%;  /* ティール */
+    --chart-3: 250 84% 54%;  /* パープル */
+    --chart-4: 45 95% 55%;   /* ゴールド */
+    --chart-5: 15 90% 60%;   /* オレンジ */
+    
+    /* サイドバー */
+    --sidebar-background: 250 30% 98%;
+    --sidebar-foreground: 230 25% 25%;
+    --sidebar-primary: 250 84% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 250 60% 95%;
+    --sidebar-accent-foreground: 250 60% 30%;
+    --sidebar-border: 230 20% 92%;
+    --sidebar-ring: 250 84% 54%;
+    
+    /* 🌈 カスタムカラー変数 */
+    --success: 160 70% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 45 95% 50%;
+    --warning-foreground: 45 95% 20%;
+    --info: 200 90% 50%;
+    --info-foreground: 0 0% 100%;
+    
+    /* アクション別カラー */
+    --action-red: 0 85% 60%;
+    --action-orange: 25 95% 55%;
+    --action-yellow: 45 95% 55%;
+    --action-green: 160 70% 45%;
+    --action-teal: 175 70% 45%;
+    --action-blue: 210 90% 55%;
+    --action-purple: 270 80% 60%;
+    --action-pink: 340 82% 60%;
+  }
+
+  .dark {
+    /* 🌙 ダークモード - クールで洗練されたカラー */
+    --background: 230 25% 8%;
+    --foreground: 220 20% 95%;
+    --card: 230 25% 12%;
+    --card-foreground: 220 20% 95%;
+    --popover: 230 25% 12%;
+    --popover-foreground: 220 20% 95%;
+    
+    /* プライマリ: 明るい紫 */
+    --primary: 255 85% 65%;
+    --primary-foreground: 230 25% 8%;
+    
+    /* セカンダリ: 深い紫 */
+    --secondary: 250 40% 20%;
+    --secondary-foreground: 250 60% 85%;
+    
+    /* ミュート: 深いグレー */
+    --muted: 230 25% 18%;
+    --muted-foreground: 230 15% 60%;
+    
+    /* アクセント: ティール */
+    --accent: 175 50% 20%;
+    --accent-foreground: 175 70% 75%;
+    
+    /* 破壊的: 明るいレッド */
+    --destructive: 0 75% 50%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --border: 230 25% 22%;
+    --input: 230 25% 22%;
+    --ring: 255 85% 65%;
+    
+    /* チャートカラー - ダークモード用 */
+    --chart-1: 340 82% 65%;
+    --chart-2: 175 70% 55%;
+    --chart-3: 255 85% 65%;
+    --chart-4: 45 95% 60%;
+    --chart-5: 15 90% 65%;
+    
+    /* サイドバー */
+    --sidebar-background: 230 25% 10%;
+    --sidebar-foreground: 220 20% 90%;
+    --sidebar-primary: 255 85% 65%;
+    --sidebar-primary-foreground: 230 25% 8%;
+    --sidebar-accent: 250 40% 18%;
+    --sidebar-accent-foreground: 250 60% 85%;
+    --sidebar-border: 230 25% 18%;
+    --sidebar-ring: 255 85% 65%;
+    
+    /* カスタムカラー */
+    --success: 160 70% 50%;
+    --success-foreground: 0 0% 100%;
+    --warning: 45 95% 55%;
+    --warning-foreground: 45 95% 15%;
+    --info: 200 90% 55%;
+    --info-foreground: 0 0% 100%;
+    
+    /* アクション別カラー */
+    --action-red: 0 85% 65%;
+    --action-orange: 25 95% 60%;
+    --action-yellow: 45 95% 60%;
+    --action-green: 160 70% 50%;
+    --action-teal: 175 70% 50%;
+    --action-blue: 210 90% 60%;
+    --action-purple: 270 80% 65%;
+    --action-pink: 340 82% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+.animate-accordion-down {
+  animation: accordion-down 0.2s ease-out;
+}
+
+.animate-accordion-up {
+  animation: accordion-up 0.2s ease-out;
+}
+
+/* 🎉 楽しいアニメーション */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes bounce-soft {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-3deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 0.3s ease-out;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.animate-bounce-soft {
+  animation: bounce-soft 1.5s ease-in-out infinite;
+}
+
+.animate-wiggle {
+  animation: wiggle 0.5s ease-in-out;
+}
+
+/* ホバーエフェクト */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -5px rgba(0, 0, 0, 0.05);
+}
+
+/* グラデーションテキスト */
+.gradient-text {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ガラスモーフィズム効果 */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .glass {
+  background: rgba(30, 30, 50, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}

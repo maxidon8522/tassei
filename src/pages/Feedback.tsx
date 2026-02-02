@@ -25,27 +25,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { 
-  MessageSquareHeart, 
   Send,
   Sparkles,
   Clock,
-  User,
   Loader2,
   Heart,
   ArrowRight,
   Users,
   Trophy,
   MessageCircle,
-  ThumbsUp,
-  Smile,
-  Filter,
   Target,
   Zap,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  User
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
 
 const FEEDBACK_REACTIONS = ["👍", "❤️", "🎉", "👏", "🙏"];
@@ -185,7 +181,7 @@ export default function FeedbackPage() {
   const handleUserSelect = (userId: string) => {
     setSelectedUserId(parseInt(userId));
     setSelectedActionId(undefined);
-    setShowUserActions(true);
+    setShowUserActions(false); // アクション選択は折りたたんだ状態で開始
   };
   
   const handleDialogClose = (open: boolean) => {
@@ -255,8 +251,9 @@ export default function FeedbackPage() {
               {/* Reactions */}
               <div className="flex items-center gap-2 mt-3 flex-wrap">
                 {FEEDBACK_REACTIONS.map(emoji => {
-                  const count = feedback.reactionCounts?.find(r => r.emoji === emoji)?.count || 0;
-                  const hasReacted = false; // Would need to check user's reactions
+                  // 将来実装: リアクションカウント
+                  const count = 0;
+                  const hasReacted = false;
                   
                   return (
                     <button
@@ -288,7 +285,7 @@ export default function FeedbackPage() {
                     className="text-xs"
                   >
                     <MessageCircle className="h-3 w-3 mr-1" />
-                    返信 {feedback.replyCount > 0 && `(${feedback.replyCount})`}
+                    返信
                   </Button>
                 </div>
                 <span className="text-xs text-muted-foreground">
@@ -299,23 +296,6 @@ export default function FeedbackPage() {
               {/* Replies Section */}
               {isExpanded && (
                 <div className="mt-4 space-y-3 pl-4 border-l-2 border-muted">
-                  {/* Existing Replies */}
-                  {feedback.replies && feedback.replies.length > 0 && (
-                    <div className="space-y-2">
-                      {feedback.replies.map((reply) => (
-                        <div key={reply.id} className="p-2 rounded-lg bg-muted/30">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xs font-medium">{reply.user?.displayName || reply.user?.name || "不明"}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true, locale: ja })}
-                            </span>
-                          </div>
-                          <p className="text-sm">{reply.content}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  
                   {/* Reply Input */}
                   {replyingTo === feedback.id && (
                     <div className="flex gap-2">
@@ -588,7 +568,7 @@ export default function FeedbackPage() {
                   <div className="space-y-2">
                     {praiseRanking.slice(0, 10).map((item, index) => (
                       <div
-                        key={item.userId}
+                        key={item.user?.id || index}
                         className={`flex items-center gap-3 p-3 rounded-xl transition-all ${
                           index === 0
                             ? "bg-gradient-to-r from-yellow-500/20 to-orange-500/10 border border-yellow-500/30"
@@ -612,7 +592,7 @@ export default function FeedbackPage() {
                         </div>
                         <Badge className="bg-chart-3/20 text-chart-3 border-chart-3/30">
                           <Heart className="h-3 w-3 mr-1" />
-                          {item.praiseCount}
+                          {item.count}
                         </Badge>
                       </div>
                     ))}
@@ -648,7 +628,7 @@ export default function FeedbackPage() {
                   <div className="space-y-2">
                     {praiseGivenRanking.slice(0, 10).map((item, index) => (
                       <div
-                        key={item.userId}
+                        key={item.user?.id || index}
                         className={`flex items-center gap-3 p-3 rounded-xl transition-all ${
                           index === 0
                             ? "bg-gradient-to-r from-yellow-500/20 to-orange-500/10 border border-yellow-500/30"
@@ -672,7 +652,7 @@ export default function FeedbackPage() {
                         </div>
                         <Badge className="bg-primary/20 text-primary border-primary/30">
                           <Send className="h-3 w-3 mr-1" />
-                          {item.praiseCount}
+                          {item.count}
                         </Badge>
                       </div>
                     ))}
@@ -697,7 +677,7 @@ export default function FeedbackPage() {
               <span>💖</span> 称賛を送る
             </DialogTitle>
             <DialogDescription>
-              チームやメンバーを絞り込んで、アクションを選んで称賛を送りましょう
+              メンバーを選んで自由にメッセージを送れます。アクションへの称賛も選べます。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -763,13 +743,13 @@ export default function FeedbackPage() {
               </Select>
             </div>
             
-            {/* Step 3: Show User's Actions */}
-            {selectedUserId && showUserActions && (
+            {/* Step 3: Show User's Actions (Optional) */}
+            {selectedUserId && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-primary" />
-                    {getUserName(selectedUserId)}さんのアクション
+                    <Zap className="h-4 w-4 text-muted-foreground" />
+                    アクションに紐づける（任意）
                   </label>
                   <Button
                     variant="ghost"
@@ -780,55 +760,53 @@ export default function FeedbackPage() {
                   </Button>
                 </div>
                 
-                {userActions.length > 0 ? (
-                  <div className="space-y-2 max-h-48 overflow-y-auto border rounded-xl p-2">
-                    {userActions.map((action: any) => (
-                      <div
-                        key={action.id}
-                        onClick={() => setSelectedActionId(action.id)}
-                        className={`p-3 rounded-lg cursor-pointer transition-all ${
-                          selectedActionId === action.id
-                            ? "bg-primary/10 border-2 border-primary"
-                            : "bg-muted/50 hover:bg-muted border border-transparent"
-                        }`}
-                      >
-                        <p className="text-sm font-medium">{action.content}</p>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                          <Clock className="h-3 w-3" />
-                          {formatDistanceToNow(new Date(action.createdAt), { addSuffix: true, locale: ja })}
-                          <span className="text-yellow-600">+{action.contributionValue}pt</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 text-center text-sm text-muted-foreground bg-muted/30 rounded-xl">
-                    このメンバーのアクションはまだありません
-                  </div>
+                {!showUserActions && !selectedActionId && (
+                  <p className="text-xs text-muted-foreground">
+                    アクションを選ばずに自由にメッセージを送れます
+                  </p>
                 )}
-              </div>
-            )}
-            
-            {/* Alternative: Select from all actions */}
-            {selectedUserId && !showUserActions && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">関連アクション（任意）</label>
-                <Select
-                  value={selectedActionId?.toString() || "none"}
-                  onValueChange={(value) => setSelectedActionId(value === "none" ? undefined : parseInt(value))}
-                >
-                  <SelectTrigger className="rounded-xl">
-                    <SelectValue placeholder="アクションを選択" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl max-h-60">
-                    <SelectItem value="none">なし</SelectItem>
-                    {allActions?.map(action => (
-                      <SelectItem key={action.id} value={action.id.toString()}>
-                        ⚡ {action.content.slice(0, 40)}{action.content.length > 40 ? "..." : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                
+                {showUserActions && (
+                  <>
+                    {userActions.length > 0 ? (
+                      <div className="space-y-2 max-h-48 overflow-y-auto border rounded-xl p-2">
+                        <div
+                          onClick={() => setSelectedActionId(undefined)}
+                          className={`p-3 rounded-lg cursor-pointer transition-all ${
+                            !selectedActionId
+                              ? "bg-primary/10 border-2 border-primary"
+                              : "bg-muted/50 hover:bg-muted border border-transparent"
+                          }`}
+                        >
+                          <p className="text-sm font-medium text-muted-foreground">📝 アクションなし（フリーメッセージ）</p>
+                        </div>
+                        {userActions.map((action: any) => (
+                          <div
+                            key={action.id}
+                            onClick={() => setSelectedActionId(action.id)}
+                            className={`p-3 rounded-lg cursor-pointer transition-all ${
+                              selectedActionId === action.id
+                                ? "bg-primary/10 border-2 border-primary"
+                                : "bg-muted/50 hover:bg-muted border border-transparent"
+                            }`}
+                          >
+                            <p className="text-sm font-medium">{action.content}</p>
+                            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                              <Clock className="h-3 w-3" />
+                              {formatDistanceToNow(new Date(action.createdAt), { addSuffix: true, locale: ja })}
+                              <span className="text-yellow-600">+{action.contributionValue}pt</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-4 text-center text-sm text-muted-foreground bg-muted/30 rounded-xl">
+                        <p>このメンバーのアクションはまだありません</p>
+                        <p className="text-xs mt-1">フリーメッセージで称賛を送れます ✨</p>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
             

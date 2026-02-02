@@ -11,6 +11,10 @@ import "./index.css";
 const queryClient = new QueryClient();
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
+  // 開発環境ではログインリダイレクトを無効化
+  // @ts-ignore
+  if (import.meta.env?.DEV) return;
+  
   if (!(error instanceof TRPCClientError)) return;
   if (typeof window === "undefined") return;
 

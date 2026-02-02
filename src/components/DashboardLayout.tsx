@@ -106,13 +106,13 @@ export default function DashboardLayout({
     const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
     return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
   });
-  const { loading, user } = useAuth();
+  const { isLoading, user } = useAuth();
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
   }, [sidebarWidth]);
 
-  if (loading) {
+  if (isLoading) {
     return <DashboardLayoutSkeleton />
   }
 
@@ -240,7 +240,6 @@ function DashboardLayoutContent({
         <Sidebar
           collapsible="icon"
           className="border-r border-border/50"
-          disableTransition={isResizing}
         >
           <SidebarHeader className="h-16 justify-center">
             <div className="flex items-center gap-3 px-2 transition-all w-full">
@@ -292,13 +291,34 @@ function DashboardLayoutContent({
           <SidebarContent className="overflow-y-auto flex-1">
             {/* Main Menu - Simple div structure */}
             <nav className="p-2 space-y-1">
-              {menuItems.map(item => {
+              {menuItems.map((item, index) => {
                 const isActive = location === item.path;
+                const hoverColors = [
+                  'hover:bg-gradient-to-r hover:from-rose-50 hover:to-orange-50',
+                  'hover:bg-gradient-to-r hover:from-amber-50 hover:to-yellow-50',
+                  'hover:bg-gradient-to-r hover:from-emerald-50 hover:to-teal-50',
+                  'hover:bg-gradient-to-r hover:from-cyan-50 hover:to-blue-50',
+                  'hover:bg-gradient-to-r hover:from-violet-50 hover:to-purple-50',
+                  'hover:bg-gradient-to-r hover:from-pink-50 hover:to-rose-50',
+                ];
+                const activeColors = [
+                  'bg-gradient-to-r from-rose-100 to-orange-100 text-rose-700',
+                  'bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-700',
+                  'bg-gradient-to-r from-emerald-100 to-teal-100 text-emerald-700',
+                  'bg-gradient-to-r from-cyan-100 to-blue-100 text-cyan-700',
+                  'bg-gradient-to-r from-violet-100 to-purple-100 text-violet-700',
+                  'bg-gradient-to-r from-pink-100 to-rose-100 text-pink-700',
+                ];
+                const colorIndex = index % hoverColors.length;
                 return (
                   <button
                     key={item.path}
                     onClick={() => setLocation(item.path)}
-                    className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${isActive ? 'bg-primary/10 shadow-sm font-medium' : 'hover:bg-accent font-normal'}`}
+                    className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${
+                      isActive 
+                        ? `${activeColors[colorIndex]} shadow-sm font-medium` 
+                        : `${hoverColors[colorIndex]} font-normal`
+                    }`}
                   >
                     <span className="text-base shrink-0">{item.emoji}</span>
                     <span className="group-data-[collapsible=icon]:hidden truncate">{item.label}</span>
@@ -310,7 +330,7 @@ function DashboardLayoutContent({
             {/* Manager/Executive Menu */}
             {(user?.position === 'manager' || user?.position === 'ceo' || user?.role === 'admin') && (
               <nav className="px-2 pb-2">
-                <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-t border-border/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden">
+                <div className="px-3 py-2 text-xs font-semibold text-amber-600 uppercase tracking-wider border-t border-amber-200/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden bg-gradient-to-r from-amber-50/50 to-orange-50/50 -mx-2 px-5">
                   🛡️ マネジメント
                 </div>
                 <div className="space-y-1">
@@ -320,7 +340,11 @@ function DashboardLayoutContent({
                       <button
                         key={item.path}
                         onClick={() => setLocation(item.path)}
-                        className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${isActive ? 'bg-primary/10 shadow-sm font-medium' : 'hover:bg-accent font-normal'}`}
+                        className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${
+                          isActive 
+                            ? 'bg-gradient-to-r from-amber-100 to-orange-100 text-amber-700 shadow-sm font-medium' 
+                            : 'hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50 font-normal'
+                        }`}
                       >
                         <span className="text-base shrink-0">{item.emoji}</span>
                         <span className="group-data-[collapsible=icon]:hidden truncate">{item.label}</span>
@@ -333,7 +357,7 @@ function DashboardLayoutContent({
             
             {user?.role === 'admin' && (
               <nav className="px-2 pb-2">
-                <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-t border-border/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden">
+                <div className="px-3 py-2 text-xs font-semibold text-purple-600 uppercase tracking-wider border-t border-purple-200/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden bg-gradient-to-r from-purple-50/50 to-pink-50/50 -mx-2 px-5">
                   👑 管理者メニュー
                 </div>
                 <div className="space-y-1">
@@ -343,7 +367,11 @@ function DashboardLayoutContent({
                       <button
                         key={item.path}
                         onClick={() => setLocation(item.path)}
-                        className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${isActive ? 'bg-primary/10 shadow-sm font-medium' : 'hover:bg-accent font-normal'}`}
+                        className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${
+                          isActive 
+                            ? 'bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 shadow-sm font-medium' 
+                            : 'hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 font-normal'
+                        }`}
                       >
                         <span className="text-base shrink-0">{item.emoji}</span>
                         <span className="group-data-[collapsible=icon]:hidden truncate">{item.label}</span>
@@ -356,7 +384,7 @@ function DashboardLayoutContent({
             
             {/* Settings Menu - All users */}
             <nav className="px-2 pb-2">
-              <div className="px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-t border-border/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden">
+              <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider border-t border-slate-200/50 mb-1 pt-3 group-data-[collapsible=icon]:hidden bg-gradient-to-r from-slate-50/50 to-gray-50/50 -mx-2 px-5">
                 ⚙️ 設定
               </div>
               <div className="space-y-1">
@@ -366,7 +394,11 @@ function DashboardLayoutContent({
                     <button
                       key={item.path}
                       onClick={() => setLocation(item.path)}
-                      className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${isActive ? 'bg-primary/10 shadow-sm font-medium' : 'hover:bg-accent font-normal'}`}
+                      className={`flex items-center gap-2 h-10 px-3 rounded-xl transition-all text-left w-full ${
+                        isActive 
+                          ? 'bg-gradient-to-r from-slate-100 to-gray-100 text-slate-700 shadow-sm font-medium' 
+                          : 'hover:bg-gradient-to-r hover:from-slate-50 hover:to-gray-50 font-normal'
+                      }`}
                     >
                       <span className="text-base shrink-0">{item.emoji}</span>
                       <span className="group-data-[collapsible=icon]:hidden truncate">{item.label}</span>
