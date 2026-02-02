@@ -634,6 +634,21 @@ export const appRouter = router({
       return mockStore.users;
     }),
 
+    // ログイン用: メールアドレスでユーザーを検索（public）
+    findByEmail: publicProcedure
+      .input(z.object({ email: z.string().email() }))
+      .query(({ input }) => {
+        const user = mockStore.users.find(u => u.email === input.email);
+        if (!user) return null;
+        // セキュリティのため、必要最小限の情報のみ返す
+        return {
+          id: user.id,
+          name: user.name,
+          displayName: user.displayName,
+          email: user.email,
+        };
+      }),
+
     byId: protectedProcedure
       .input(z.object({ id: z.number() }))
       .query(({ input }) => {

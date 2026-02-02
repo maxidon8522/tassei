@@ -13,8 +13,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   
-  const { data: users = [] } = trpc.user.list.useQuery();
+  const utils = trpc.useUtils();
   
   const mockLogin = trpc.auth.mockLogin.useMutation({
     onSuccess: () => {
@@ -27,7 +28,7 @@ export default function LoginPage() {
     },
   });
   
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!email.trim()) {
@@ -35,18 +36,27 @@ export default function LoginPage() {
       return;
     }
     
-    // メールアドレスで既存ユーザーを検索
-    const existingUser = users.find(u => u.email === email.trim());
+    setIsSearching(true);
     
-    if (!existingUser) {
-      toast.error("アカウントが見つかりません", { 
-        description: "新規登録はサインアップページから行ってください" 
-      });
-      return;
+    try {
+      // メールアドレスで既存ユーザーを検索（public API）
+      const existingUser = await utils.user.findByEmail.fetch({ email: email.trim() });
+      
+      if (!existingUser) {
+        toast.error("アカウントが見つかりません", { 
+          description: "新規登録はサインアップページから行ってください" 
+        });
+        setIsSearching(false);
+        return;
+      }
+      
+      setIsLoggingIn(true);
+      setIsSearching(false);
+      mockLogin.mutate({ userId: existingUser.id });
+    } catch {
+      toast.error("ユーザーの検索に失敗しました");
+      setIsSearching(false);
     }
-    
-    setIsLoggingIn(true);
-    mockLogin.mutate({ userId: existingUser.id });
   };
 
   return (
@@ -80,7 +90,7 @@ export default function LoginPage() {
                 placeholder="your@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoggingIn}
+                disabled={isLoggingIn || isSearching}
               />
             </div>
             
@@ -92,19 +102,19 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoggingIn}
+                disabled={isLoggingIn || isSearching}
               />
             </div>
             
             <Button 
               type="submit" 
               className="w-full" 
-              disabled={isLoggingIn}
+              disabled={isLoggingIn || isSearching}
             >
-              {isLoggingIn ? (
+              {isLoggingIn || isSearching ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ログイン中...
+                  {isSearching ? "確認中..." : "ログイン中..."}
                 </>
               ) : (
                 <>
