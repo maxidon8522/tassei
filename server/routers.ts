@@ -365,6 +365,120 @@ export const appRouter = router({
         
         return { whyImportant };
       }),
+
+    stats: protectedProcedure.query(({ ctx }) => {
+      const userActions = mockStore.getActions({ userId: ctx.user.id });
+      const completedActions = userActions.filter(a => a.actionStatus === "completed" || a.actionStatus === "approved");
+      const approvedActions = userActions.filter(a => a.approvalStatus === "approved");
+      const pendingActions = userActions.filter(a => a.approvalStatus === "pending");
+      
+      return {
+        total: userActions.length,
+        completed: completedActions.length,
+        approved: approvedActions.length,
+        pending: pendingActions.length,
+        totalPoints: completedActions.reduce((sum, a) => sum + a.contributionValue + (a.approvalBonus || 0) + (a.feedbackBonus || 0), 0),
+      };
+    }),
+
+    edit: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        content: z.string().optional(),
+        goalId: z.number().nullable().optional(),
+        durationMinutes: z.number().optional(),
+        priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+        importance: z.enum(["low", "medium", "high", "critical"]).optional(),
+        deadline: z.string().optional(),
+      }))
+      .mutation(({ input }) => {
+        const updateData: any = { ...input };
+        delete updateData.id;
+        if (input.deadline) {
+          updateData.deadline = new Date(input.deadline);
+        }
+        const action = mockStore.updateAction(input.id, updateData);
+        if (!action) throw new TRPCError({ code: "NOT_FOUND" });
+        return {
+          ...action,
+          user: mockStore.getUserById(action.userId),
+          goal: action.goalId ? mockStore.getGoalById(action.goalId) : null,
+        };
+      }),
+
+    editOwn: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        content: z.string().optional(),
+        goalId: z.number().nullable().optional(),
+        durationMinutes: z.number().optional(),
+        priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+        importance: z.enum(["low", "medium", "high", "critical"]).optional(),
+        deadline: z.string().optional(),
+      }))
+      .mutation(({ ctx, input }) => {
+        const existingAction = mockStore.getActionById(input.id);
+        if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
+        if (existingAction.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "自分のアクションのみ編集できます" });
+        }
+        
+        const updateData: any = { ...input, approvalStatus: "pending" };
+        delete updateData.id;
+        if (input.deadline) {
+          updateData.deadline = new Date(input.deadline);
+        }
+        
+        const action = mockStore.updateAction(input.id, updateData);
+        if (!action) throw new TRPCError({ code: "NOT_FOUND" });
+        return {
+          ...action,
+          user: mockStore.getUserById(action.userId),
+          goal: action.goalId ? mockStore.getGoalById(action.goalId) : null,
+        };
+      }),
+
+    resubmit: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        content: z.string().optional(),
+      }))
+      .mutation(({ ctx, input }) => {
+        const existingAction = mockStore.getActionById(input.id);
+        if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
+        if (existingAction.userId !== ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "自分のアクションのみ再申請できます" });
+        }
+        
+        const action = mockStore.updateAction(input.id, {
+          content: input.content || existingAction.content,
+          approvalStatus: "pending",
+          actionStatus: "completed",
+          rejectionReason: null,
+        });
+        if (!action) throw new TRPCError({ code: "NOT_FOUND" });
+        return { success: true, action };
+      }),
+
+    evaluateImpact: protectedProcedure
+      .input(z.object({ actionId: z.number() }))
+      .mutation(({ input }) => {
+        const action = mockStore.getActionById(input.actionId);
+        if (!action) throw new TRPCError({ code: "NOT_FOUND" });
+        
+        // Simulate AI evaluation
+        const score = Math.floor(Math.random() * 4) + 7; // 7-10
+        const reason = `このアクションは組織の目標達成に大きく貢献しています。特に${action.content.slice(0, 20)}...という取り組みは、チーム全体の生産性向上に寄与しています。`;
+        
+        mockStore.updateAction(input.actionId, {
+          aiImpactScore: score,
+          aiImpactReason: reason,
+        });
+        
+        return { score, reason };
+      }),
   }),
 
   // ============================================
@@ -521,6 +635,29 @@ export const appRouter = router({
         if (!success) throw new TRPCError({ code: "NOT_FOUND" });
         return { success: true };
       }),
+
+    updateRole: protectedProcedure
+      .input(z.object({ userId: z.number(), role: z.enum(["user", "admin"]) }))
+      .mutation(({ input }) => {
+        const user = mockStore.getUserById(input.userId);
+        if (!user) throw new TRPCError({ code: "NOT_FOUND" });
+        user.role = input.role;
+        user.updatedAt = new Date();
+        return { success: true };
+      }),
+
+    stats: protectedProcedure.query(({ ctx }) => {
+      const userActions = mockStore.getActions({ userId: ctx.user.id });
+      const completedActions = userActions.filter(a => a.actionStatus === "completed" || a.actionStatus === "approved");
+      const approvedActions = userActions.filter(a => a.approvalStatus === "approved");
+      
+      return {
+        totalActions: userActions.length,
+        completedActions: completedActions.length,
+        approvedActions: approvedActions.length,
+        totalPoints: completedActions.reduce((sum, a) => sum + a.contributionValue + (a.approvalBonus || 0) + (a.feedbackBonus || 0), 0),
+      };
+    }),
   }),
 
   // ============================================
@@ -554,6 +691,32 @@ export const appRouter = router({
         if (!team) throw new TRPCError({ code: "NOT_FOUND" });
         return team;
       }),
+
+    create: protectedProcedure
+      .input(z.object({ name: z.string(), description: z.string().optional() }))
+      .mutation(({ input }) => {
+        const team = mockStore.createTeam({
+          name: input.name,
+          description: input.description || null,
+        });
+        return team;
+      }),
+
+    update: protectedProcedure
+      .input(z.object({ id: z.number(), name: z.string().optional(), description: z.string().optional() }))
+      .mutation(({ input }) => {
+        const team = mockStore.updateTeam(input.id, { name: input.name, description: input.description });
+        if (!team) throw new TRPCError({ code: "NOT_FOUND" });
+        return team;
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => {
+        const success = mockStore.deleteTeam(input.id);
+        if (!success) throw new TRPCError({ code: "NOT_FOUND" });
+        return { success: true };
+      }),
   }),
 
   // ============================================
@@ -580,6 +743,48 @@ export const appRouter = router({
       notifications.forEach(n => mockStore.markAsRead(n.id));
       return { success: true };
     }),
+  }),
+
+  // ============================================
+  // Reaction
+  // ============================================
+  reaction: router({
+    byActionWithUsers: protectedProcedure
+      .input(z.object({ actionId: z.number() }))
+      .query(({ input }) => {
+        const reactions = mockStore.getReactionsForAction(input.actionId);
+        // Group reactions by emoji and include user info
+        const grouped: Record<string, { count: number; users: { id: number; name: string }[] }> = {};
+        for (const r of reactions) {
+          if (!grouped[r.emoji]) {
+            grouped[r.emoji] = { count: 0, users: [] };
+          }
+          grouped[r.emoji].count++;
+          const user = mockStore.getUserById(r.userId);
+          if (user) {
+            grouped[r.emoji].users.push({ id: user.id, name: user.name || "Unknown" });
+          }
+        }
+        return grouped;
+      }),
+
+    add: protectedProcedure
+      .input(z.object({ actionId: z.number(), emoji: z.string() }))
+      .mutation(({ ctx, input }) => {
+        mockStore.addReaction({
+          actionId: input.actionId,
+          userId: ctx.user.id,
+          emoji: input.emoji,
+        });
+        return { success: true };
+      }),
+
+    remove: protectedProcedure
+      .input(z.object({ actionId: z.number(), emoji: z.string() }))
+      .mutation(({ ctx, input }) => {
+        mockStore.removeReaction(input.actionId, ctx.user.id, input.emoji);
+        return { success: true };
+      }),
   }),
 
   // ============================================
@@ -862,6 +1067,45 @@ export const appRouter = router({
         }
 
         return { success: true, action };
+      }),
+  }),
+
+  // ============================================
+  // Suggestion
+  // ============================================
+  suggestion: router({
+    stagnantUsers: protectedProcedure
+      .input(z.object({ days: z.number().default(7) }))
+      .query(({ input }) => {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - input.days);
+        
+        const stagnant = mockStore.users.filter(user => {
+          const userActions = mockStore.getActions({ userId: user.id });
+          if (userActions.length === 0) return true;
+          const lastAction = userActions.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+          return lastAction.createdAt < cutoff;
+        });
+        
+        return stagnant.map(u => ({
+          ...u,
+          lastActionDate: mockStore.getActions({ userId: u.id })[0]?.createdAt || null,
+        }));
+      }),
+  }),
+
+  // ============================================
+  // Position
+  // ============================================
+  position: router({
+    update: protectedProcedure
+      .input(z.object({ userId: z.number(), position: z.enum(["ceo", "manager", "member"]) }))
+      .mutation(({ input }) => {
+        const user = mockStore.getUserById(input.userId);
+        if (!user) throw new TRPCError({ code: "NOT_FOUND" });
+        user.position = input.position;
+        user.updatedAt = new Date();
+        return { success: true };
       }),
   }),
 });

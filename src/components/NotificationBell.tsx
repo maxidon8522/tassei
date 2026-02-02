@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bell, Check, Zap, Heart, MessageSquare, AlertCircle, X } from "lucide-react";
+import { Bell, Check, Zap, Heart, MessageSquare, AlertCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ja } from "date-fns/locale";
 import { useLocation } from "wouter";
@@ -17,24 +17,18 @@ export default function NotificationBell() {
   const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   
-  const { data: notifications = [] } = trpc.notification.list.useQuery({ limit: 20 });
-  const { data: unreadCount = 0 } = trpc.notification.unreadCount.useQuery();
+  const { data: notifications = [] } = trpc.notification.list.useQuery();
+  const { data: unreadData } = trpc.notification.unreadCount.useQuery();
+  const unreadCount = unreadData?.count ?? 0;
   
-  const markRead = trpc.notification.markRead.useMutation({
+  const markAsRead = trpc.notification.markAsRead.useMutation({
     onSuccess: () => {
       utils.notification.list.invalidate();
       utils.notification.unreadCount.invalidate();
     },
   });
   
-  const markAllRead = trpc.notification.markAllRead.useMutation({
-    onSuccess: () => {
-      utils.notification.list.invalidate();
-      utils.notification.unreadCount.invalidate();
-    },
-  });
-  
-  const deleteNotification = trpc.notification.delete.useMutation({
+  const markAllAsRead = trpc.notification.markAllAsRead.useMutation({
     onSuccess: () => {
       utils.notification.list.invalidate();
       utils.notification.unreadCount.invalidate();
@@ -55,14 +49,12 @@ export default function NotificationBell() {
   };
   
   const handleNotificationClick = (notification: typeof notifications[0]) => {
-    if (notification.isRead === "no") {
-      markRead.mutate({ id: notification.id });
+    if (!notification.isRead) {
+      markAsRead.mutate({ id: notification.id });
     }
     
-    // Navigate based on notification type
-    if (notification.relatedActionId) {
-      setLocation("/actions");
-    }
+    // Navigate to actions page
+    setLocation("/actions");
     setOpen(false);
   };
   
@@ -89,7 +81,7 @@ export default function NotificationBell() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => markAllRead.mutate()}
+              onClick={() => markAllAsRead.mutate()}
               className="text-xs text-muted-foreground hover:text-primary"
             >
               <Check className="h-3 w-3 mr-1" />
@@ -110,7 +102,7 @@ export default function NotificationBell() {
                 <div
                   key={notification.id}
                   className={`p-3 hover:bg-muted/50 cursor-pointer transition-colors ${
-                    notification.isRead === "no" ? "bg-primary/5" : ""
+                    !notification.isRead ? "bg-primary/5" : ""
                   }`}
                   onClick={() => handleNotificationClick(notification)}
                 >
@@ -132,17 +124,6 @@ export default function NotificationBell() {
                         })}
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:opacity-100"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteNotification.mutate({ id: notification.id });
-                      }}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
                   </div>
                 </div>
               ))}
