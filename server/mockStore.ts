@@ -4,7 +4,7 @@
  */
 
 // JSONを直接import（Vercel対応）
-import manusData from '../data/manus-export.json';
+import { manusData } from './manusData';
 
 
 export type Goal = {
