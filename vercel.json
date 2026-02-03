@@ -4,11 +4,6 @@
   "outputDirectory": "dist",
   "installCommand": "npm install",
   "framework": null,
-  "functions": {
-    "api/**/*.ts": {
-      "includeFiles": "server/**/*"
-    }
-  },
   "rewrites": [
     {
       "source": "/((?!api/|sw\\.js|.*\\.webmanifest|.*\\.png|.*\\.ico|.*\\.json|.*\\.xml|offline\\.html).*)",
