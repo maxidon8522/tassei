@@ -4,7 +4,7 @@
  */
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import * as schema from "../../server/schema.pg";
+import * as schema from "./schema.pg";
 
 // Neon serverless接続
 function createDb() {
@@ -22,4 +22,4 @@ export type DbType = NonNullable<typeof db>;
 
 // スキーマのre-export
 export { schema };
-export * from "../../server/schema.pg";
+export * from "./schema.pg";
