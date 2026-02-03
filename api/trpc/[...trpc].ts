@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "../lib/routers.js";
-import { mockStore } from "../lib/mockStore.js";
+import { mockStore } from "../lib/hybridStore.js";
 
 // Parse cookies from request
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -15,6 +15,9 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  // Ensure store is loaded from Redis (if available)
+  await mockStore.ensureLoaded();
+  
   // Handle CORS
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
@@ -29,9 +32,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const cookies = parseCookies(req.headers.cookie);
   const mockUserId = cookies['mockUserId'];
   
-  let user = null;
+  let user: any = null;
   if (mockUserId) {
-    user = mockStore.getUserById(parseInt(mockUserId, 10));
+    user = mockStore.getUserById(parseInt(mockUserId, 10)) || null;
   }
 
   // Store for cookies to be set
@@ -58,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     endpoint: "/api/trpc",
     req: fetchRequest,
     router: appRouter,
-    createContext: () => ({
+    createContext: (): any => ({
       req,
       res: {
         cookie: (name: string, value: string, options: any) => {
