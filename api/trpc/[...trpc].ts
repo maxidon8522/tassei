@@ -1,21 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 
-// Dynamic imports to catch errors
-let appRouter: any;
-let mockStore: any;
-let initError: Error | null = null;
-
-try {
-  const routersModule = await import("../lib/routers.js");
-  const neonStoreModule = await import("../lib/neonStore.js");
-  appRouter = routersModule.appRouter;
-  mockStore = neonStoreModule.mockStore;
-} catch (e) {
-  initError = e instanceof Error ? e : new Error(String(e));
-  console.error("[TRPC Handler] Init error:", initError);
-}
-
 // Parse cookies from request
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   if (!cookieHeader) return {};
@@ -28,8 +13,18 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Return init error if any
-  if (initError) {
+  // Dynamic import inside handler to catch errors properly
+  let appRouter: any;
+  let mockStore: any;
+  
+  try {
+    const routersModule = await import("../lib/routers.js");
+    const neonStoreModule = await import("../lib/neonStore.js");
+    appRouter = routersModule.appRouter;
+    mockStore = neonStoreModule.mockStore;
+  } catch (e) {
+    const initError = e instanceof Error ? e : new Error(String(e));
+    console.error("[TRPC Handler] Init error:", initError);
     return res.status(500).json({
       error: "Server initialization failed",
       message: initError.message,
