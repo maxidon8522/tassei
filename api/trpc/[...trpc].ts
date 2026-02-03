@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "../lib/routers.js";
-import { mockStore } from "../lib/hybridStore.js";
+import { mockStore } from "../lib/neonStore.js";
 
 // Parse cookies from request
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -15,9 +15,6 @@ function parseCookies(cookieHeader: string | undefined): Record<string, string> 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Ensure store is loaded from Redis (if available)
-  await mockStore.ensureLoaded();
-  
   // Handle CORS
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");

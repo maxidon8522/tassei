@@ -2,7 +2,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import superjson from "superjson";
 import type { Context } from "./context.js";
-import { mockStore } from "./hybridStore.js";
+import { mockStore } from "./neonStore.js";
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
@@ -67,7 +67,7 @@ export const appRouter = router({
       const goals = mockStore.getGoals();
       return goals.map(g => ({
         ...g,
-        progress: g.targetValue > 0 ? Math.round((g.currentValue / g.targetValue) * 100) : 0,
+        progress: (g.targetValue ?? 0) > 0 ? Math.round(((g.currentValue ?? 0) / (g.targetValue ?? 1)) * 100) : 0,
       }));
     }),
 
@@ -78,7 +78,7 @@ export const appRouter = router({
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
-          progress: goal.targetValue > 0 ? Math.round((goal.currentValue / goal.targetValue) * 100) : 0,
+          progress: (goal.targetValue ?? 0) > 0 ? Math.round(((goal.currentValue ?? 0) / (goal.targetValue ?? 1)) * 100) : 0,
         };
       }),
 
@@ -123,7 +123,7 @@ export const appRouter = router({
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
-          progress: goal.targetValue > 0 ? Math.round((goal.currentValue / goal.targetValue) * 100) : 0,
+          progress: (goal.targetValue ?? 0) > 0 ? Math.round(((goal.currentValue ?? 0) / (goal.targetValue ?? 1)) * 100) : 0,
         };
       }),
 
@@ -142,7 +142,7 @@ export const appRouter = router({
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
-          progress: goal.targetValue > 0 ? Math.round((goal.currentValue / goal.targetValue) * 100) : 0,
+          progress: (goal.targetValue ?? 0) > 0 ? Math.round(((goal.currentValue ?? 0) / (goal.targetValue ?? 1)) * 100) : 0,
         };
       }),
   }),
@@ -271,7 +271,7 @@ export const appRouter = router({
         if (action.goalId) {
           const goal = mockStore.getGoalById(action.goalId);
           if (goal) {
-            mockStore.updateGoal(goal.id, { currentValue: goal.currentValue + 1 });
+            mockStore.updateGoal(goal.id, { currentValue: (goal.currentValue ?? 0) + 1 });
           }
         }
 
@@ -332,7 +332,9 @@ export const appRouter = router({
           type: "approval",
           title: "アクションが承認されました！🎉",
           message: action.title || action.content.slice(0, 50),
-          isRead: false,
+          isRead: "no",
+          relatedActionId: action.id,
+          relatedUserId: null,
         });
 
         return { success: true, action };
@@ -350,10 +352,12 @@ export const appRouter = router({
 
         mockStore.createNotification({
           userId: action.userId,
-          type: "rejection",
+          type: "system",
           title: "アクションが差し戻されました",
           message: input.reason,
-          isRead: false,
+          isRead: "no",
+          relatedActionId: action.id,
+          relatedUserId: null,
         });
 
         return { success: true, action };
@@ -402,7 +406,7 @@ export const appRouter = router({
         completed: completedActions.length,
         approved: approvedActions.length,
         pending: pendingActions.length,
-        totalPoints: completedActions.reduce((sum, a) => sum + a.contributionValue + (a.approvalBonus || 0) + (a.feedbackBonus || 0), 0),
+        totalPoints: completedActions.reduce((sum, a) => sum + (a.contributionValue ?? 0) + (a.approvalBonus ?? 0) + (a.feedbackBonus ?? 0), 0),
       };
     }),
 
@@ -695,7 +699,7 @@ export const appRouter = router({
         totalActions: userActions.length,
         completedActions: completedActions.length,
         approvedActions: approvedActions.length,
-        totalPoints: completedActions.reduce((sum, a) => sum + a.contributionValue + (a.approvalBonus || 0) + (a.feedbackBonus || 0), 0),
+        totalPoints: completedActions.reduce((sum, a) => sum + (a.contributionValue ?? 0) + (a.approvalBonus ?? 0) + (a.feedbackBonus ?? 0), 0),
       };
     }),
   }),
@@ -924,7 +928,7 @@ export const appRouter = router({
       
       return {
         actionCount: userActions.length,
-        contributionPoints: userActions.reduce((sum, a) => sum + a.contributionValue + a.approvalBonus + a.feedbackBonus, 0),
+        contributionPoints: userActions.reduce((sum, a) => sum + (a.contributionValue ?? 0) + (a.approvalBonus ?? 0) + (a.feedbackBonus ?? 0), 0),
         praiseCount: userFeedbacks.length,
         approvedCount: userActions.filter(a => a.actionStatus === "approved").length,
       };
@@ -1047,7 +1051,9 @@ export const appRouter = router({
           type: "approval",
           title: "🎉 アクションが承認されました（TASSEI）！",
           message: `「${action.title || action.content.slice(0, 50)}」が承認されました！`,
-          isRead: false,
+          isRead: "no",
+          relatedActionId: action.id,
+          relatedUserId: null,
         });
 
         return { success: true, action };
@@ -1072,10 +1078,12 @@ export const appRouter = router({
         // 通知を作成
         mockStore.createNotification({
           userId: action.userId,
-          type: "rejection",
+          type: "system",
           title: "アクションが差し戻されました",
           message: input.comment,
-          isRead: false,
+          isRead: "no",
+          relatedActionId: action.id,
+          relatedUserId: null,
         });
 
         return { success: true, action };
@@ -1099,10 +1107,12 @@ export const appRouter = router({
           // 通知を作成
           mockStore.createNotification({
             userId: action.userId,
-            type: "deadline_update",
+            type: "deadline",
             title: "アクションの期限が更新されました",
             message: `新しい期限: ${deadline.toLocaleDateString("ja-JP")}`,
-            isRead: false,
+            isRead: "no",
+            relatedActionId: action.id,
+            relatedUserId: null,
           });
         }
 
