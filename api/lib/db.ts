@@ -1,5 +1,6 @@
 /**
  * Vercel Serverless用 Neon PostgreSQL接続
+ * DATABASE_URL環境変数が必須
  */
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
