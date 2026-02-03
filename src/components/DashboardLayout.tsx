@@ -22,8 +22,8 @@ import {
   SidebarGroupContent,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
+import { useLocation } from "wouter";
 import {
   LayoutDashboard, 
   LogOut, 
@@ -50,7 +50,6 @@ import NotificationBell from "./NotificationBell";
 import { Bell } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
@@ -102,6 +101,7 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const [, setLocation] = useLocation();
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
     return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
@@ -140,9 +140,7 @@ export default function DashboardLayout({
             </p>
           </div>
           <Button
-            onClick={() => {
-              window.location.href = getLoginUrl();
-            }}
+            onClick={() => setLocation("/login")}
             size="lg"
             className="w-full shadow-lg hover:shadow-xl transition-all bg-gradient-to-r from-primary to-chart-3 hover:opacity-90 text-lg py-6 rounded-xl"
           >
