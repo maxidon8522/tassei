@@ -11,10 +11,6 @@
   },
   "rewrites": [
     {
-      "source": "/api/trpc/:path*",
-      "destination": "/api/trpc/index"
-    },
-    {
       "source": "/((?!api/|sw\\.js|.*\\.webmanifest|.*\\.png|.*\\.ico|.*\\.json|.*\\.xml|offline\\.html).*)",
       "destination": "/index.html"
     }
