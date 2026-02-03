@@ -6,7 +6,7 @@
   "framework": null,
   "functions": {
     "api/trpc/[...trpc].ts": {
-      "includeFiles": "api/lib/**"
+      "includeFiles": "api/lib/*.ts"
     }
   },
   "rewrites": [
