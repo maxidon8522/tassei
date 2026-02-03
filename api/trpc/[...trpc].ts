@@ -34,6 +34,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     user = mockStore.getUserById(parseInt(mockUserId, 10));
   }
 
+  // Store for cookies to be set
+  const cookiesToSet: Array<{ name: string; value: string; options: any }> = [];
+
   // Convert VercelRequest to standard Request for fetch handler
   const url = `https://${req.headers.host}${req.url}`;
   const headers = new Headers();
@@ -57,14 +60,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     router: appRouter,
     createContext: () => ({
       req,
-      res,
+      res: {
+        cookie: (name: string, value: string, options: any) => {
+          cookiesToSet.push({ name, value, options });
+        },
+        clearCookie: (name: string) => {
+          cookiesToSet.push({ name, value: '', options: { maxAge: 0 } });
+        },
+      },
       user,
     }),
   });
 
+  // Set cookies from context
+  for (const { name, value, options } of cookiesToSet) {
+    const maxAge = options?.maxAge ? Math.floor(options.maxAge / 1000) : undefined;
+    const cookieStr = `${name}=${value}; Path=/; HttpOnly${maxAge ? `; Max-Age=${maxAge}` : ''}`;
+    res.setHeader('Set-Cookie', cookieStr);
+  }
+
   // Copy headers from fetch response
   response.headers.forEach((value, key) => {
-    res.setHeader(key, value);
+    if (key.toLowerCase() !== 'set-cookie') {
+      res.setHeader(key, value);
+    }
   });
 
   // Send response
