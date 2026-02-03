@@ -56,12 +56,12 @@ export default function Home() {
   const userName = user?.displayName || user?.name || "ユーザー";
   const weekDates = getWeekDates();
 
-  // tRPC APIから統計データを取得
-  const { data: stats } = trpc.stats.summary.useQuery();
-  const { data: weeklyActionsData } = trpc.stats.weeklyActions.useQuery();
-  const { data: goals } = trpc.goal.list.useQuery();
-  const { data: recentActionsData } = trpc.action.list.useQuery({ limit: 5 });
-  const { data: recentPraisesData } = trpc.feedback.received.useQuery();
+  // tRPC APIから統計データを取得（ログイン時のみ）
+  const { data: stats } = trpc.stats.summary.useQuery(undefined, { enabled: !!user });
+  const { data: weeklyActionsData } = trpc.stats.weeklyActions.useQuery(undefined, { enabled: !!user });
+  const { data: goals } = trpc.goal.list.useQuery(undefined, { enabled: !!user });
+  const { data: recentActionsData } = trpc.action.list.useQuery({ limit: 5 }, { enabled: !!user });
+  const { data: recentPraisesData } = trpc.feedback.received.useQuery(undefined, { enabled: !!user });
 
   const weeklyActions = weeklyActionsData || [0, 0, 0, 0, 0, 0, 0];
   const recentActions = recentActionsData?.slice(0, 5) || [];
