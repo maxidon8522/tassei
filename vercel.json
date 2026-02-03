@@ -4,6 +4,11 @@
   "outputDirectory": "dist",
   "installCommand": "npm install",
   "framework": null,
+  "functions": {
+    "api/trpc/[...trpc].ts": {
+      "includeFiles": "api/lib/**"
+    }
+  },
   "rewrites": [
     {
       "source": "/((?!api/|sw\\.js|.*\\.webmanifest|.*\\.png|.*\\.ico|.*\\.json|.*\\.xml|offline\\.html).*)",
