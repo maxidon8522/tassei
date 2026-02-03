@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { appRouter } from "../../server/routers";
-import type { User } from "../../server/schema";
+import { appRouter } from "../lib/routers.js";
+import type { User } from "../lib/schema.js";
 
 // Mock user for serverless (production should use proper auth)
 const mockUser: User | null = null;
