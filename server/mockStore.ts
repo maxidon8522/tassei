@@ -225,7 +225,7 @@ class MockStore {
       this.notificationIdCounter = Math.max(0, ...this.notifications.map(n => n.id)) + 1;
       this.reactionIdCounter = Math.max(0, ...this.reactions.map(r => r.id)) + 1;
       
-      console.log(\`[MockStore] Loaded: \${this.users.length} users, \${this.teams.length} teams, \${this.goals.length} goals, \${this.actions.length} actions\`);
+      console.log(`[MockStore] Loaded: ${this.users.length} users, ${this.teams.length} teams, ${this.goals.length} goals, ${this.actions.length} actions`);
     } catch (error) {
       console.error('[MockStore] Error loading data:', error);
       this.loadDefaultData();
