@@ -3,12 +3,9 @@
  * Manusからエクスポートした本番データを使用
  */
 
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+// JSONを直接import（Vercel対応）
+import manusData from '../data/manus-export.json';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export type Goal = {
   id: number;
@@ -209,28 +206,26 @@ class MockStore {
   }
 
   private loadDataFromFile(): void {
-    const dataPath = path.join(__dirname, '..', 'data', 'manus-export.json');
     try {
-      if (fs.existsSync(dataPath)) {
-        console.log('[MockStore] Loading data from manus-export.json...');
-        const rawData = JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
-        this.users = (rawData.users || []).map(parseUser);
-        this.teams = (rawData.teams || []).map(parseTeam);
-        this.goals = (rawData.goals || []).map(parseGoal);
-        this.actions = (rawData.actions || []).map(parseAction);
-        this.feedbacks = (rawData.feedbacks || []).map(parseFeedback);
-        this.notifications = (rawData.notifications || []).map(parseNotification);
-        this.reactions = (rawData.reactions || []).map(parseReaction);
-        this.goalIdCounter = Math.max(0, ...this.goals.map(g => g.id)) + 1;
-        this.actionIdCounter = Math.max(0, ...this.actions.map(a => a.id)) + 1;
-        this.feedbackIdCounter = Math.max(0, ...this.feedbacks.map(f => f.id)) + 1;
-        this.notificationIdCounter = Math.max(0, ...this.notifications.map(n => n.id)) + 1;
-        this.reactionIdCounter = Math.max(0, ...this.reactions.map(r => r.id)) + 1;
-        console.log(`[MockStore] Loaded: ${this.users.length} users, ${this.teams.length} teams, ${this.goals.length} goals, ${this.actions.length} actions`);
-      } else {
-        console.log('[MockStore] No manus-export.json found, using default data');
-        this.loadDefaultData();
-      }
+      console.log('[MockStore] Loading data from manus-export.json...');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rawData = manusData as any;
+      
+      this.users = (rawData.users || []).map(parseUser);
+      this.teams = (rawData.teams || []).map(parseTeam);
+      this.goals = (rawData.goals || []).map(parseGoal);
+      this.actions = (rawData.actions || []).map(parseAction);
+      this.feedbacks = (rawData.feedbacks || []).map(parseFeedback);
+      this.notifications = (rawData.notifications || []).map(parseNotification);
+      this.reactions = (rawData.reactions || []).map(parseReaction);
+      
+      this.goalIdCounter = Math.max(0, ...this.goals.map(g => g.id)) + 1;
+      this.actionIdCounter = Math.max(0, ...this.actions.map(a => a.id)) + 1;
+      this.feedbackIdCounter = Math.max(0, ...this.feedbacks.map(f => f.id)) + 1;
+      this.notificationIdCounter = Math.max(0, ...this.notifications.map(n => n.id)) + 1;
+      this.reactionIdCounter = Math.max(0, ...this.reactions.map(r => r.id)) + 1;
+      
+      console.log(\`[MockStore] Loaded: \${this.users.length} users, \${this.teams.length} teams, \${this.goals.length} goals, \${this.actions.length} actions\`);
     } catch (error) {
       console.error('[MockStore] Error loading data:', error);
       this.loadDefaultData();
