@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Loader2, LogIn } from "lucide-react";
+import { Loader2, LogIn, Users } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -14,8 +15,12 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   
   const utils = trpc.useUtils();
+  
+  // デモユーザー一覧を取得（public API）
+  const { data: demoUsers = [] } = trpc.auth.demoUsers.useQuery();
   
   const mockLogin = trpc.auth.mockLogin.useMutation({
     onSuccess: () => {
@@ -27,6 +32,13 @@ export default function LoginPage() {
       setIsLoggingIn(false);
     },
   });
+  
+  // デモユーザーでログイン
+  const handleDemoLogin = (userId: number) => {
+    setSelectedUserId(userId);
+    setIsLoggingIn(true);
+    mockLogin.mutate({ userId });
+  };
   
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,6 +136,46 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
+          
+          {/* デモユーザー選択セクション */}
+          <div className="mt-8 pt-6 border-t">
+            <div className="flex items-center gap-2 mb-4">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-muted-foreground">
+                デモ環境なので、既存アカウントを選択できます
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto">
+              {demoUsers.map((user) => (
+                <Button
+                  key={user.id}
+                  variant={selectedUserId === user.id ? "default" : "outline"}
+                  size="sm"
+                  className="h-auto py-2 px-3 justify-start"
+                  onClick={() => handleDemoLogin(user.id)}
+                  disabled={isLoggingIn}
+                >
+                  <Avatar className="h-6 w-6 mr-2">
+                    <AvatarImage src={user.avatarUrl || undefined} />
+                    <AvatarFallback className="text-xs">
+                      {(user.displayName || user.name || "?").charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-left truncate">
+                    <div className="text-xs font-medium truncate">
+                      {user.displayName || user.name || "ユーザー"}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground truncate">
+                      {user.position || "メンバー"}
+                    </div>
+                  </div>
+                  {selectedUserId === user.id && isLoggingIn && (
+                    <Loader2 className="h-3 w-3 ml-auto animate-spin" />
+                  )}
+                </Button>
+              ))}
+            </div>
+          </div>
           
           <div className="mt-6 text-center text-sm text-muted-foreground">
             アカウントをお持ちでない方は

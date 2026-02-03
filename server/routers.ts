@@ -32,6 +32,17 @@ export const appRouter = router({
       ctx.res.clearCookie?.("session");
       return { success: true };
     }),
+    // ログイン用: デモユーザー一覧（public）
+    demoUsers: publicProcedure.query(() => {
+      return mockStore.users.map(u => ({
+        id: u.id,
+        name: u.name,
+        displayName: u.displayName,
+        email: u.email,
+        avatarUrl: u.avatarUrl,
+        position: u.position,
+      }));
+    }),
     mockLogin: publicProcedure
       .input(z.object({ userId: z.number() }))
       .mutation(({ ctx, input }) => {
