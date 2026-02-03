@@ -1,8 +1,8 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import superjson from "superjson";
-import type { Context } from "./context";
-import { mockStore } from "./mockStore";
+import type { Context } from "./context.js";
+import { mockStore } from "./mockStore.js";
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
