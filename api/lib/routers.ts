@@ -64,8 +64,8 @@ export const appRouter = router({
   // Goals - 完全なCRUD
   // ============================================
   goal: router({
-    list: protectedProcedure.query(() => {
-      const goals = mockStore.getGoals();
+    list: protectedProcedure.query(async () => {
+      const goals = await mockStore.getGoalsAsync();
       return goals.map(g => ({
         ...g,
         progress: (g.targetValue ?? 0) > 0 ? Math.round(((g.currentValue ?? 0) / (g.targetValue ?? 1)) * 100) : 0,
@@ -74,8 +74,8 @@ export const appRouter = router({
 
     byId: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(({ input }) => {
-        const goal = mockStore.getGoalById(input.id);
+      .query(async ({ input }) => {
+        const goal = await mockStore.getGoalByIdAsync(input.id);
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
@@ -93,8 +93,8 @@ export const appRouter = router({
         targetValue: z.number().optional(),
         deadline: z.coerce.date().optional(),
       }))
-      .mutation(({ ctx, input }) => {
-        const goal = mockStore.createGoal({
+      .mutation(async ({ ctx, input }) => {
+        const goal = await mockStore.createGoalAsync({
           title: input.title,
           description: input.description || null,
           level: input.level,
@@ -119,8 +119,8 @@ export const appRouter = router({
         status: z.enum(["active", "completed", "archived"]).optional(),
         deadline: z.coerce.date().optional(),
       }))
-      .mutation(({ input }) => {
-        const goal = mockStore.updateGoal(input.id, input);
+      .mutation(async ({ input }) => {
+        const goal = await mockStore.updateGoalAsync(input.id, input);
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
@@ -130,16 +130,16 @@ export const appRouter = router({
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => {
-        const success = mockStore.deleteGoal(input.id);
+      .mutation(async ({ input }) => {
+        const success = await mockStore.deleteGoalAsync(input.id);
         if (!success) throw new TRPCError({ code: "NOT_FOUND" });
         return { success: true };
       }),
 
     updateProgress: protectedProcedure
       .input(z.object({ id: z.number(), currentValue: z.number() }))
-      .mutation(({ input }) => {
-        const goal = mockStore.updateGoal(input.id, { currentValue: input.currentValue });
+      .mutation(async ({ input }) => {
+        const goal = await mockStore.updateGoalAsync(input.id, { currentValue: input.currentValue });
         if (!goal) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...goal,
@@ -154,8 +154,8 @@ export const appRouter = router({
   action: router({
     list: protectedProcedure
       .input(z.object({ limit: z.number().optional() }).optional())
-      .query(({ ctx, input }) => {
-        const actions = mockStore.getActions({ userId: ctx.user.id, limit: input?.limit });
+      .query(async ({ ctx, input }) => {
+        const actions = await mockStore.getActionsAsync({ userId: ctx.user.id, limit: input?.limit });
         return actions.map(a => ({
           ...a,
           user: mockStore.getUserById(a.userId),
@@ -165,8 +165,8 @@ export const appRouter = router({
 
     all: protectedProcedure
       .input(z.object({ limit: z.number().optional() }).optional())
-      .query(({ input }) => {
-        const actions = mockStore.getActions({ limit: input?.limit });
+      .query(async ({ input }) => {
+        const actions = await mockStore.getActionsAsync({ limit: input?.limit });
         return actions.map(a => ({
           ...a,
           user: mockStore.getUserById(a.userId),
@@ -236,8 +236,8 @@ export const appRouter = router({
         importance: z.enum(["low", "medium", "high", "critical"]).optional(),
         deadline: z.coerce.date().optional(),
       }))
-      .mutation(({ ctx, input }) => {
-        const action = mockStore.createAction({
+      .mutation(async ({ ctx, input }) => {
+        const action = await mockStore.createActionAsync({
           userId: ctx.user.id,
           goalId: input.goalId || null,
           title: input.title || null,
@@ -272,7 +272,7 @@ export const appRouter = router({
         if (action.goalId) {
           const goal = mockStore.getGoalById(action.goalId);
           if (goal) {
-            mockStore.updateGoal(goal.id, { currentValue: (goal.currentValue ?? 0) + 1 });
+            await mockStore.updateGoalAsync(goal.id, { currentValue: (goal.currentValue ?? 0) + 1 });
           }
         }
 
@@ -294,8 +294,8 @@ export const appRouter = router({
         importance: z.enum(["low", "medium", "high", "critical"]).optional(),
         deadline: z.coerce.date().optional(),
       }))
-      .mutation(({ input }) => {
-        const action = mockStore.updateAction(input.id, input);
+      .mutation(async ({ input }) => {
+        const action = await mockStore.updateActionAsync(input.id, input);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...action,
@@ -306,8 +306,8 @@ export const appRouter = router({
 
     complete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => {
-        const action = mockStore.updateAction(input.id, {
+      .mutation(async ({ input }) => {
+        const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "completed",
           approvalStatus: "pending",
         });
@@ -317,8 +317,8 @@ export const appRouter = router({
 
     approve: protectedProcedure
       .input(z.object({ id: z.number(), comment: z.string().optional() }))
-      .mutation(({ ctx, input }) => {
-        const action = mockStore.updateAction(input.id, {
+      .mutation(async ({ ctx, input }) => {
+        const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "approved",
           approvalStatus: "approved",
           approvedById: ctx.user.id,
@@ -328,7 +328,7 @@ export const appRouter = router({
         });
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
 
-        mockStore.createNotification({
+        await mockStore.createNotificationAsync({
           userId: action.userId,
           type: "approval",
           title: "アクションが承認されました！🎉",
@@ -343,15 +343,15 @@ export const appRouter = router({
 
     reject: protectedProcedure
       .input(z.object({ id: z.number(), reason: z.string() }))
-      .mutation(({ input }) => {
-        const action = mockStore.updateAction(input.id, {
+      .mutation(async ({ input }) => {
+        const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "rejected",
           approvalStatus: "rejected",
           rejectionReason: input.reason,
         });
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
 
-        mockStore.createNotification({
+        await mockStore.createNotificationAsync({
           userId: action.userId,
           type: "system",
           title: "アクションが差し戻されました",
@@ -366,32 +366,32 @@ export const appRouter = router({
 
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => {
-        const success = mockStore.deleteAction(input.id);
+      .mutation(async ({ input }) => {
+        const success = await mockStore.deleteActionAsync(input.id);
         if (!success) throw new TRPCError({ code: "NOT_FOUND" });
         return { success: true };
       }),
 
     generateMeaning: protectedProcedure
       .input(z.object({ actionId: z.number() }))
-      .mutation(({ input }) => {
+      .mutation(async ({ input }) => {
         const action = mockStore.getActionById(input.actionId);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
         
         const meaning = `このアクションは、チームの目標達成に向けた重要な一歩です。${action.content.slice(0, 30)}...という取り組みを通じて、組織全体の成長に貢献しています。`;
-        mockStore.updateAction(input.actionId, { aiMeaning: meaning });
+        await mockStore.updateActionAsync(input.actionId, { aiMeaning: meaning });
         
         return { meaning };
       }),
 
     generateWhyImportant: protectedProcedure
       .input(z.object({ actionId: z.number() }))
-      .mutation(({ input }) => {
+      .mutation(async ({ input }) => {
         const action = mockStore.getActionById(input.actionId);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
         
         const whyImportant = `このアクションが重要な理由は、チームの目標達成に直接貢献するからです。継続的な努力が大きな成果につながります。`;
-        mockStore.updateAction(input.actionId, { aiWhyImportant: whyImportant });
+        await mockStore.updateActionAsync(input.actionId, { aiWhyImportant: whyImportant });
         
         return { whyImportant };
       }),
