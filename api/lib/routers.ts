@@ -522,69 +522,76 @@ export const appRouter = router({
   // Feedback（称賛）
   // ============================================
   feedback: router({
-    received: protectedProcedure.query(({ ctx }) => {
-      const feedbacks = mockStore.getFeedbacksForUser(ctx.user.id);
-      return feedbacks.map(f => ({
+    received: protectedProcedure.query(async ({ ctx }) => {
+      const feedbacks = await mockStore.getFeedbacksForUserAsync(ctx.user.id);
+      return Promise.all(feedbacks.map(async f => ({
         ...f,
-        fromUser: mockStore.getUserById(f.fromUserId),
-        action: f.actionId ? mockStore.getActionById(f.actionId) : null,
-      }));
+        fromUser: await mockStore.getUserByIdAsync(f.fromUserId),
+        action: f.actionId ? await mockStore.getActionByIdAsync(f.actionId) : null,
+      })));
     }),
 
-    sent: protectedProcedure.query(({ ctx }) => {
-      const feedbacks = mockStore.getFeedbacksFromUser(ctx.user.id);
-      return feedbacks.map(f => ({
+    sent: protectedProcedure.query(async ({ ctx }) => {
+      const feedbacks = await mockStore.getFeedbacksFromUserAsync(ctx.user.id);
+      return Promise.all(feedbacks.map(async f => ({
         ...f,
-        fromUser: mockStore.getUserById(f.fromUserId),
-        toUser: mockStore.getUserById(f.toUserId),
-        action: f.actionId ? mockStore.getActionById(f.actionId) : null,
-      }));
+        fromUser: await mockStore.getUserByIdAsync(f.fromUserId),
+        toUser: await mockStore.getUserByIdAsync(f.toUserId),
+        action: f.actionId ? await mockStore.getActionByIdAsync(f.actionId) : null,
+      })));
     }),
 
     // 全フィードバック（詳細付き）
-    allWithDetails: protectedProcedure.query(() => {
-      const allFeedbacks = mockStore.feedbacks;
-      return allFeedbacks
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .map(f => ({
-          ...f,
-          fromUser: mockStore.getUserById(f.fromUserId),
-          toUser: mockStore.getUserById(f.toUserId),
-          action: f.actionId ? mockStore.getActionById(f.actionId) : null,
-        }));
+    allWithDetails: protectedProcedure.query(async () => {
+      const allFeedbacks = await mockStore.getFeedbacksAsync();
+      const sorted = allFeedbacks.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return Promise.all(sorted.map(async f => ({
+        ...f,
+        fromUser: await mockStore.getUserByIdAsync(f.fromUserId),
+        toUser: await mockStore.getUserByIdAsync(f.toUserId),
+        action: f.actionId ? await mockStore.getActionByIdAsync(f.actionId) : null,
+      })));
     }),
 
     // 称賛受け取りランキング
-    praiseRanking: protectedProcedure.query(() => {
+    praiseRanking: protectedProcedure.query(async () => {
+      const allFeedbacks = await mockStore.getFeedbacksAsync();
       const userPraiseCounts: Record<number, number> = {};
       
-      for (const feedback of mockStore.feedbacks) {
+      for (const feedback of allFeedbacks) {
         userPraiseCounts[feedback.toUserId] = (userPraiseCounts[feedback.toUserId] || 0) + 1;
       }
       
-      return Object.entries(userPraiseCounts)
-        .map(([userId, count]) => ({
-          user: mockStore.getUserById(parseInt(userId)),
+      const results = await Promise.all(
+        Object.entries(userPraiseCounts).map(async ([userId, count]) => ({
+          user: await mockStore.getUserByIdAsync(parseInt(userId)),
           count,
         }))
+      );
+      
+      return results
         .filter(item => item.user)
         .sort((a, b) => b.count - a.count)
         .slice(0, 10);
     }),
 
     // 称賛送りランキング
-    praiseGivenRanking: protectedProcedure.query(() => {
+    praiseGivenRanking: protectedProcedure.query(async () => {
+      const allFeedbacks = await mockStore.getFeedbacksAsync();
       const userGivenCounts: Record<number, number> = {};
       
-      for (const feedback of mockStore.feedbacks) {
+      for (const feedback of allFeedbacks) {
         userGivenCounts[feedback.fromUserId] = (userGivenCounts[feedback.fromUserId] || 0) + 1;
       }
       
-      return Object.entries(userGivenCounts)
-        .map(([userId, count]) => ({
-          user: mockStore.getUserById(parseInt(userId)),
+      const results = await Promise.all(
+        Object.entries(userGivenCounts).map(async ([userId, count]) => ({
+          user: await mockStore.getUserByIdAsync(parseInt(userId)),
           count,
         }))
+      );
+      
+      return results
         .filter(item => item.user)
         .sort((a, b) => b.count - a.count)
         .slice(0, 10);
@@ -597,8 +604,8 @@ export const appRouter = router({
         content: z.string().min(1),
         isAiGenerated: z.boolean().optional(),
       }))
-      .mutation(({ ctx, input }) => {
-        const feedback = mockStore.createFeedback({
+      .mutation(async ({ ctx, input }) => {
+        const feedback = await mockStore.createFeedbackAsync({
           fromUserId: ctx.user.id,
           toUserId: input.toUserId,
           actionId: input.actionId || null,
@@ -607,14 +614,14 @@ export const appRouter = router({
         });
         return {
           ...feedback,
-          fromUser: mockStore.getUserById(feedback.fromUserId),
+          fromUser: ctx.user,
         };
       }),
 
     generatePraise: protectedProcedure
       .input(z.object({ actionId: z.number() }))
-      .mutation(({ input }) => {
-        const action = mockStore.getActionById(input.actionId);
+      .mutation(async ({ input }) => {
+        const action = await mockStore.getActionByIdAsync(input.actionId);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
         
         const praise = `素晴らしいアクションですね！「${action.content.slice(0, 20)}...」という取り組みは、チーム全体にとって大きな価値があります。この調子で頑張ってください！🎉`;
@@ -785,24 +792,24 @@ export const appRouter = router({
   // Notification
   // ============================================
   notification: router({
-    list: protectedProcedure.query(({ ctx }) => {
-      return mockStore.getNotificationsForUser(ctx.user.id);
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return mockStore.getNotificationsForUserAsync(ctx.user.id);
     }),
 
-    unreadCount: protectedProcedure.query(({ ctx }) => {
-      return { count: mockStore.getUnreadCount(ctx.user.id) };
+    unreadCount: protectedProcedure.query(async ({ ctx }) => {
+      return { count: await mockStore.getUnreadCountAsync(ctx.user.id) };
     }),
 
     markAsRead: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(({ input }) => {
-        mockStore.markAsRead(input.id);
+      .mutation(async ({ input }) => {
+        await mockStore.markAsReadAsync(input.id);
         return { success: true };
       }),
 
-    markAllAsRead: protectedProcedure.mutation(({ ctx }) => {
-      const notifications = mockStore.getNotificationsForUser(ctx.user.id);
-      notifications.forEach(n => mockStore.markAsRead(n.id));
+    markAllAsRead: protectedProcedure.mutation(async ({ ctx }) => {
+      const notifications = await mockStore.getNotificationsForUserAsync(ctx.user.id);
+      await Promise.all(notifications.map(n => mockStore.markAsReadAsync(n.id)));
       return { success: true };
     }),
 
@@ -866,8 +873,8 @@ export const appRouter = router({
   reaction: router({
     byActionWithUsers: protectedProcedure
       .input(z.object({ actionId: z.number() }))
-      .query(({ input }) => {
-        const reactions = mockStore.getReactionsForAction(input.actionId);
+      .query(async ({ input }) => {
+        const reactions = await mockStore.getReactionsForActionAsync(input.actionId);
         // Group reactions by emoji and include user info
         const grouped: Record<string, { count: number; users: { id: number; name: string }[] }> = {};
         for (const r of reactions) {
@@ -875,7 +882,7 @@ export const appRouter = router({
             grouped[r.emoji] = { count: 0, users: [] };
           }
           grouped[r.emoji].count++;
-          const user = mockStore.getUserById(r.userId);
+          const user = await mockStore.getUserByIdAsync(r.userId);
           if (user) {
             grouped[r.emoji].users.push({ id: user.id, name: user.name || "Unknown" });
           }
@@ -885,8 +892,8 @@ export const appRouter = router({
 
     add: protectedProcedure
       .input(z.object({ actionId: z.number(), emoji: z.string() }))
-      .mutation(({ ctx, input }) => {
-        mockStore.addReaction({
+      .mutation(async ({ ctx, input }) => {
+        await mockStore.addReactionAsync({
           actionId: input.actionId,
           userId: ctx.user.id,
           emoji: input.emoji,
@@ -896,8 +903,8 @@ export const appRouter = router({
 
     remove: protectedProcedure
       .input(z.object({ actionId: z.number(), emoji: z.string() }))
-      .mutation(({ ctx, input }) => {
-        mockStore.removeReaction(input.actionId, ctx.user.id, input.emoji);
+      .mutation(async ({ ctx, input }) => {
+        await mockStore.removeReactionAsync(input.actionId, ctx.user.id, input.emoji);
         return { success: true };
       }),
   }),

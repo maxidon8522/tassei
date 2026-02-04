@@ -307,6 +307,11 @@ class NeonStore {
     return this.initialData.feedbacks;
   }
 
+  async getFeedbacksAsync(): Promise<Feedback[]> {
+    if (!db) return this.getFeedbacks();
+    return db.select().from(schema.feedbacks).orderBy(desc(schema.feedbacks.createdAt));
+  }
+
   getFeedbacksForUser(userId: number): Feedback[] {
     return this.initialData.feedbacks.filter((f: any) => f.toUserId === userId);
   }
@@ -318,6 +323,11 @@ class NeonStore {
 
   getFeedbacksFromUser(userId: number): Feedback[] {
     return this.initialData.feedbacks.filter((f: any) => f.fromUserId === userId);
+  }
+
+  async getFeedbacksFromUserAsync(userId: number): Promise<Feedback[]> {
+    if (!db) return this.getFeedbacksFromUser(userId);
+    return db.select().from(schema.feedbacks).where(eq(schema.feedbacks.fromUserId, userId)).orderBy(desc(schema.feedbacks.createdAt));
   }
 
   getFeedbackById(id: number): Feedback | undefined {
@@ -387,6 +397,15 @@ class NeonStore {
     return this.markNotificationAsRead(id);
   }
 
+  async markAsReadAsync(id: number): Promise<boolean> {
+    if (!db) return this.markAsRead(id);
+    const result = await db.update(schema.notifications)
+      .set({ isRead: "yes" })
+      .where(eq(schema.notifications.id, id))
+      .returning();
+    return result.length > 0;
+  }
+
   markAllNotificationsAsRead(userId: number): number {
     let count = 0;
     for (const n of this.initialData.notifications) {
@@ -400,6 +419,14 @@ class NeonStore {
 
   getUnreadCount(userId: number): number {
     return this.initialData.notifications.filter((n: any) => n.userId === userId && !n.isRead).length;
+  }
+
+  async getUnreadCountAsync(userId: number): Promise<number> {
+    if (!db) return this.getUnreadCount(userId);
+    const result = await db.select({ count: sql<number>`count(*)` })
+      .from(schema.notifications)
+      .where(and(eq(schema.notifications.userId, userId), eq(schema.notifications.isRead, "no")));
+    return Number(result[0]?.count || 0);
   }
 
   // ============================================
