@@ -537,7 +537,7 @@ export const appRouter = router({
     allWithDetails: protectedProcedure.query(() => {
       const allFeedbacks = mockStore.feedbacks;
       return allFeedbacks
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .map(f => ({
           ...f,
           fromUser: mockStore.getUserById(f.fromUserId),
@@ -980,7 +980,7 @@ export const appRouter = router({
       }
 
       return filteredActions
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         .map(a => ({
           action: {
             ...a,
@@ -1133,8 +1133,8 @@ export const appRouter = router({
         const stagnant = mockStore.users.filter(user => {
           const userActions = mockStore.getActions({ userId: user.id });
           if (userActions.length === 0) return true;
-          const lastAction = userActions.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-          return lastAction.createdAt < cutoff;
+          const lastAction = userActions.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+          return new Date(lastAction.createdAt) < cutoff;
         });
         
         return stagnant.map(u => ({
