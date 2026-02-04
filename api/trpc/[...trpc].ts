@@ -90,10 +90,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   // Set cookies from context
+  const cookieHeaders: string[] = [];
   for (const { name, value, options } of cookiesToSet) {
-    const maxAge = options?.maxAge ? Math.floor(options.maxAge / 1000) : undefined;
-    const cookieStr = `${name}=${value}; Path=/; HttpOnly${maxAge ? `; Max-Age=${maxAge}` : ''}`;
-    res.setHeader('Set-Cookie', cookieStr);
+    const maxAge = options?.maxAge ? Math.floor(options.maxAge / 1000) : 0;
+    const cookieStr = `${name}=${value}; Path=/; HttpOnly; Max-Age=${maxAge}; SameSite=Lax`;
+    cookieHeaders.push(cookieStr);
+  }
+  if (cookieHeaders.length > 0) {
+    res.setHeader('Set-Cookie', cookieHeaders);
   }
 
   // Copy headers from fetch response

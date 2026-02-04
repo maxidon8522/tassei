@@ -29,7 +29,8 @@ export const appRouter = router({
       return null;
     }),
     logout: protectedProcedure.mutation(({ ctx }) => {
-      ctx.res.clearCookie?.("session");
+      // Clear the mockUserId cookie (not session)
+      ctx.res.clearCookie?.("mockUserId");
       return { success: true };
     }),
     // ログイン用: デモユーザー一覧（public）
