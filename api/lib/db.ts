@@ -162,7 +162,7 @@ function createDb() {
   }
   try {
     const sql = neon(url);
-    return drizzle({ client: sql, schema });
+    return drizzle(sql, { schema });
   } catch (e) {
     console.error('[DB] Failed to create connection:', e);
     return null;
