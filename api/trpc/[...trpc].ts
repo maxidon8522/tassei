@@ -19,9 +19,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   
   try {
     const routersModule = await import("../lib/routers.js");
-    const neonStoreModule = await import("../lib/neonStore.js");
+    const storeModule = await import("../lib/simpleStore.js");
     appRouter = routersModule.appRouter;
-    mockStore = neonStoreModule.mockStore;
+    mockStore = storeModule.mockStore;
   } catch (e) {
     const initError = e instanceof Error ? e : new Error(String(e));
     console.error("[TRPC Handler] Init error:", initError);
