@@ -12,6 +12,11 @@ import { drizzle as drizzlePg } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
+
+// ESM対応
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // 移行用の環境変数を読み込み
 dotenv.config({ path: path.join(__dirname, '..', '.env.migration') });

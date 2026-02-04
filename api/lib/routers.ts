@@ -156,74 +156,80 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().optional() }).optional())
       .query(async ({ ctx, input }) => {
         const actions = await mockStore.getActionsAsync({ userId: ctx.user.id, limit: input?.limit });
-        return actions.map(a => ({
+        const results = await Promise.all(actions.map(async a => ({
           ...a,
-          user: mockStore.getUserById(a.userId),
-          goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-        }));
+          user: await mockStore.getUserByIdAsync(a.userId),
+          goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+        })));
+        return results;
       }),
 
     all: protectedProcedure
       .input(z.object({ limit: z.number().optional() }).optional())
       .query(async ({ input }) => {
         const actions = await mockStore.getActionsAsync({ limit: input?.limit });
-        return actions.map(a => ({
+        const results = await Promise.all(actions.map(async a => ({
           ...a,
-          user: mockStore.getUserById(a.userId),
-          goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-        }));
+          user: await mockStore.getUserByIdAsync(a.userId),
+          goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+        })));
+        return results;
       }),
 
     byId: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .query(({ input }) => {
-        const action = mockStore.getActionById(input.id);
+      .query(async ({ input }) => {
+        const action = await mockStore.getActionByIdAsync(input.id);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
         return {
           ...action,
-          user: mockStore.getUserById(action.userId),
-          goal: action.goalId ? mockStore.getGoalById(action.goalId) : null,
+          user: await mockStore.getUserByIdAsync(action.userId),
+          goal: action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null,
         };
       }),
 
-    inProgress: protectedProcedure.query(({ ctx }) => {
-      return mockStore.getActions({ userId: ctx.user.id }).filter(a => 
+    inProgress: protectedProcedure.query(async ({ ctx }) => {
+      const allActions = await mockStore.getActionsAsync({ userId: ctx.user.id });
+      const filtered = allActions.filter(a => 
         a.actionStatus === "planned" || a.actionStatus === "in_progress"
-      ).map(a => ({
+      );
+      return Promise.all(filtered.map(async a => ({
         ...a,
-        user: mockStore.getUserById(a.userId),
-        goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-      }));
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
     }),
 
-    pending: protectedProcedure.query(({ ctx }) => {
-      return mockStore.getActions({ userId: ctx.user.id }).filter(a => 
+    pending: protectedProcedure.query(async ({ ctx }) => {
+      const allActions = await mockStore.getActionsAsync({ userId: ctx.user.id });
+      const filtered = allActions.filter(a => 
         a.actionStatus === "completed" && a.approvalStatus === "pending"
-      ).map(a => ({
+      );
+      return Promise.all(filtered.map(async a => ({
         ...a,
-        user: mockStore.getUserById(a.userId),
-        goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-      }));
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
     }),
 
-    approved: protectedProcedure.query(({ ctx }) => {
-      return mockStore.getActions({ userId: ctx.user.id }).filter(a => 
-        a.actionStatus === "approved"
-      ).map(a => ({
+    approved: protectedProcedure.query(async ({ ctx }) => {
+      const allActions = await mockStore.getActionsAsync({ userId: ctx.user.id });
+      const filtered = allActions.filter(a => a.actionStatus === "approved");
+      return Promise.all(filtered.map(async a => ({
         ...a,
-        user: mockStore.getUserById(a.userId),
-        goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-      }));
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
     }),
 
-    rejected: protectedProcedure.query(({ ctx }) => {
-      return mockStore.getActions({ userId: ctx.user.id }).filter(a => 
-        a.actionStatus === "rejected"
-      ).map(a => ({
+    rejected: protectedProcedure.query(async ({ ctx }) => {
+      const allActions = await mockStore.getActionsAsync({ userId: ctx.user.id });
+      const filtered = allActions.filter(a => a.actionStatus === "rejected");
+      return Promise.all(filtered.map(async a => ({
         ...a,
-        user: mockStore.getUserById(a.userId),
-        goal: a.goalId ? mockStore.getGoalById(a.goalId) : null,
-      }));
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
     }),
 
     create: protectedProcedure
@@ -270,16 +276,17 @@ export const appRouter = router({
         });
 
         if (action.goalId) {
-          const goal = mockStore.getGoalById(action.goalId);
+          const goal = await mockStore.getGoalByIdAsync(action.goalId);
           if (goal) {
             await mockStore.updateGoalAsync(goal.id, { currentValue: (goal.currentValue ?? 0) + 1 });
           }
         }
 
+        // userとgoalはctxから取得するか、nullを返す
         return {
           ...action,
-          user: mockStore.getUserById(action.userId),
-          goal: action.goalId ? mockStore.getGoalById(action.goalId) : null,
+          user: ctx.user,
+          goal: action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null,
         };
       }),
 
