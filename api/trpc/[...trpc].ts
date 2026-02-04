@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   
   try {
     const routersModule = await import("../lib/routers.js");
-    const storeModule = await import("../lib/hybridStore.js");
+    const storeModule = await import("../lib/neonStore.js");
     appRouter = routersModule.appRouter;
     mockStore = storeModule.mockStore;
   } catch (e) {
