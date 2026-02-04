@@ -2,8 +2,8 @@
  * Vercel Serverless用 Neon PostgreSQL接続
  * スキーマをインラインで定義してインポートエラーを回避
  */
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { Pool } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/neon-serverless";
 import { pgTable, serial, text, timestamp, varchar, integer, pgEnum } from "drizzle-orm/pg-core";
 
 // ============================================
@@ -161,8 +161,8 @@ function createDb() {
     return null;
   }
   try {
-    const sql = neon(url);
-    return drizzle(sql, { schema });
+    const pool = new Pool({ connectionString: url });
+    return drizzle(pool, { schema });
   } catch (e) {
     console.error('[DB] Failed to create connection:', e);
     return null;
