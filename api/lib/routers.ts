@@ -649,6 +649,16 @@ export const appRouter = router({
       return mockStore.users;
     }),
 
+    profile: protectedProcedure.query(({ ctx }) => {
+      const user = mockStore.getUserById(ctx.user.id);
+      if (!user) throw new TRPCError({ code: "NOT_FOUND" });
+      const team = user.teamId ? mockStore.getTeamById(user.teamId) : null;
+      return {
+        ...user,
+        team: team ? { id: team.id, name: team.name } : null,
+      };
+    }),
+
     // ログイン用: メールアドレスでユーザーを検索（public）
     findByEmail: publicProcedure
       .input(z.object({ email: z.string().email() }))
@@ -787,6 +797,59 @@ export const appRouter = router({
       notifications.forEach(n => mockStore.markAsRead(n.id));
       return { success: true };
     }),
+
+    getSettings: protectedProcedure.query(({ ctx }) => {
+      return {
+        userId: ctx.user.id,
+        approvalNotification: true,
+        feedbackNotification: true,
+        deadlineNotification: true,
+        mentionNotification: true,
+        actionRequestNotification: true,
+        weeklySummaryNotification: true,
+        badgeNotification: true,
+        pushEnabled: false,
+      };
+    }),
+
+    updateSettings: protectedProcedure
+      .input(z.object({
+        approvalNotification: z.boolean().optional(),
+        feedbackNotification: z.boolean().optional(),
+        deadlineNotification: z.boolean().optional(),
+        mentionNotification: z.boolean().optional(),
+        actionRequestNotification: z.boolean().optional(),
+        weeklySummaryNotification: z.boolean().optional(),
+        badgeNotification: z.boolean().optional(),
+        pushEnabled: z.boolean().optional(),
+      }))
+      .mutation(({ ctx, input }) => {
+        return { success: true, ...input };
+      }),
+
+    getPushSubscriptions: protectedProcedure.query(({ ctx }) => {
+      return [];
+    }),
+
+    getVapidPublicKey: publicProcedure.query(() => {
+      return process.env.VAPID_PUBLIC_KEY || "";
+    }),
+
+    subscribePush: protectedProcedure
+      .input(z.object({
+        endpoint: z.string(),
+        p256dh: z.string(),
+        auth: z.string(),
+      }))
+      .mutation(({ ctx, input }) => {
+        return { success: true };
+      }),
+
+    unsubscribePush: protectedProcedure
+      .input(z.object({ endpoint: z.string() }))
+      .mutation(({ input }) => {
+        return { success: true };
+      }),
   }),
 
   // ============================================
@@ -1351,6 +1414,50 @@ export const appRouter = router({
         }
 
         return badges;
+      }),
+  }),
+
+  // ============================================
+  // Reminder
+  // ============================================
+  reminder: router({
+    list: protectedProcedure.query(({ ctx }) => {
+      // Return empty list for now - reminders feature to be implemented
+      return [];
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        title: z.string(),
+        time: z.string(),
+        days: z.array(z.number()),
+        enabled: z.boolean().default(true),
+      }))
+      .mutation(({ ctx, input }) => {
+        return {
+          id: Date.now(),
+          userId: ctx.user.id,
+          ...input,
+          createdAt: new Date(),
+        };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        time: z.string().optional(),
+        days: z.array(z.number()).optional(),
+        enabled: z.boolean().optional(),
+      }))
+      .mutation(({ input }) => {
+        return { success: true, id: input.id };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(({ input }) => {
+        return { success: true };
       }),
   }),
 });
