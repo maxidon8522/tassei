@@ -675,14 +675,15 @@ export const appRouter = router({
   // User
   // ============================================
   user: router({
-    list: protectedProcedure.query(() => {
-      return mockStore.users;
+    list: protectedProcedure.query(async () => {
+      return mockStore.getAllUsersAsync();
     }),
 
-    profile: protectedProcedure.query(({ ctx }) => {
-      const user = mockStore.getUserById(ctx.user.id);
+    profile: protectedProcedure.query(async ({ ctx }) => {
+      const user = await mockStore.getUserByIdAsync(ctx.user.id);
       if (!user) throw new TRPCError({ code: "NOT_FOUND" });
-      const team = user.teamId ? mockStore.getTeamById(user.teamId) : null;
+      const teams = await mockStore.getTeamsAsync();
+      const team = user.teamId ? teams.find(t => t.id === user.teamId) : null;
       return {
         ...user,
         team: team ? { id: team.id, name: team.name } : null,
