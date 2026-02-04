@@ -1158,6 +1158,201 @@ export const appRouter = router({
         return { success: true };
       }),
   }),
+
+  // ============================================
+  // Ranking
+  // ============================================
+  ranking: router({
+    weekly: protectedProcedure.query(() => {
+      const now = new Date();
+      const weekStart = new Date(now);
+      weekStart.setDate(now.getDate() - now.getDay());
+      weekStart.setHours(0, 0, 0, 0);
+
+      const userPoints: Record<number, number> = {};
+      for (const action of mockStore.actions) {
+        if (new Date(action.createdAt) >= weekStart) {
+          userPoints[action.userId] = (userPoints[action.userId] || 0) + (action.contributionValue || 1);
+        }
+      }
+
+      return Object.entries(userPoints)
+        .map(([userId, points]) => ({
+          user: mockStore.getUserById(parseInt(userId)),
+          points,
+          rank: 0,
+        }))
+        .filter(item => item.user)
+        .sort((a, b) => b.points - a.points)
+        .map((item, index) => ({ ...item, rank: index + 1 }))
+        .slice(0, 10);
+    }),
+
+    monthly: protectedProcedure.query(() => {
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      const userPoints: Record<number, number> = {};
+      for (const action of mockStore.actions) {
+        if (new Date(action.createdAt) >= monthStart) {
+          userPoints[action.userId] = (userPoints[action.userId] || 0) + (action.contributionValue || 1);
+        }
+      }
+
+      return Object.entries(userPoints)
+        .map(([userId, points]) => ({
+          user: mockStore.getUserById(parseInt(userId)),
+          points,
+          rank: 0,
+        }))
+        .filter(item => item.user)
+        .sort((a, b) => b.points - a.points)
+        .map((item, index) => ({ ...item, rank: index + 1 }))
+        .slice(0, 10);
+    }),
+
+    team: protectedProcedure.query(() => {
+      const teamPoints: Record<number, number> = {};
+      for (const action of mockStore.actions) {
+        const user = mockStore.getUserById(action.userId);
+        if (user?.teamId) {
+          teamPoints[user.teamId] = (teamPoints[user.teamId] || 0) + (action.contributionValue || 1);
+        }
+      }
+
+      return Object.entries(teamPoints)
+        .map(([teamId, points]) => ({
+          team: mockStore.getTeamById(parseInt(teamId)),
+          points,
+          rank: 0,
+        }))
+        .filter(item => item.team)
+        .sort((a, b) => b.points - a.points)
+        .map((item, index) => ({ ...item, rank: index + 1 }))
+        .slice(0, 10);
+    }),
+  }),
+
+  // ============================================
+  // Weekly Summary
+  // ============================================
+  weeklySummary: router({
+    currentWeekId: publicProcedure.query(() => {
+      const now = new Date();
+      const year = now.getFullYear();
+      const weekNum = Math.ceil((now.getTime() - new Date(year, 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000));
+      return `${year}-W${String(weekNum).padStart(2, '0')}`;
+    }),
+
+    company: protectedProcedure.query(() => {
+      const now = new Date();
+      const weekStart = new Date(now);
+      weekStart.setDate(now.getDate() - now.getDay());
+      weekStart.setHours(0, 0, 0, 0);
+
+      const weekActions = mockStore.actions.filter(a => new Date(a.createdAt) >= weekStart);
+      const totalPoints = weekActions.reduce((sum, a) => sum + (a.contributionValue || 1), 0);
+
+      return {
+        weekId: `${now.getFullYear()}-W${String(Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000))).padStart(2, '0')}`,
+        scope: "company",
+        totalActions: weekActions.length,
+        totalImpactScore: totalPoints,
+        avgImpactScore: weekActions.length > 0 ? Math.round(totalPoints / weekActions.length) : 0,
+        impactAnalysis: "今週のアクション分析",
+        retrospective: "振り返り",
+        nextWeekSuggestions: "来週の提案",
+      };
+    }),
+
+    individual: protectedProcedure.query(({ ctx }) => {
+      const now = new Date();
+      const weekStart = new Date(now);
+      weekStart.setDate(now.getDate() - now.getDay());
+      weekStart.setHours(0, 0, 0, 0);
+
+      const userActions = mockStore.actions.filter(
+        a => a.userId === ctx.user.id && new Date(a.createdAt) >= weekStart
+      );
+      const totalPoints = userActions.reduce((sum, a) => sum + (a.contributionValue || 1), 0);
+
+      return {
+        weekId: `${now.getFullYear()}-W${String(Math.ceil((now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / (7 * 24 * 60 * 60 * 1000))).padStart(2, '0')}`,
+        scope: "individual",
+        userId: ctx.user.id,
+        totalActions: userActions.length,
+        totalImpactScore: totalPoints,
+        avgImpactScore: userActions.length > 0 ? Math.round(totalPoints / userActions.length) : 0,
+        impactAnalysis: "あなたの今週のアクション分析",
+        retrospective: "振り返り",
+        nextWeekSuggestions: "来週の提案",
+      };
+    }),
+
+    stats: protectedProcedure.query(() => {
+      const now = new Date();
+      const weekStart = new Date(now);
+      weekStart.setDate(now.getDate() - now.getDay());
+      weekStart.setHours(0, 0, 0, 0);
+
+      const weekActions = mockStore.actions.filter(a => new Date(a.createdAt) >= weekStart);
+
+      return {
+        totalActions: weekActions.length,
+        totalUsers: new Set(weekActions.map(a => a.userId)).size,
+        avgActionsPerUser: weekActions.length / Math.max(1, new Set(weekActions.map(a => a.userId)).size),
+      };
+    }),
+  }),
+
+  // ============================================
+  // Badge
+  // ============================================
+  badge: router({
+    list: publicProcedure.query(() => {
+      // Mock badges data
+      return [
+        { id: 1, name: "初めてのアクション", description: "最初のアクションを作成", icon: "🎯", tier: "bronze", criteriaType: "first_action", criteriaValue: 1 },
+        { id: 2, name: "連続投稿者", description: "7日連続でアクションを投稿", icon: "🔥", tier: "silver", criteriaType: "action_streak", criteriaValue: 7 },
+        { id: 3, name: "フィードバックマスター", description: "10件のフィードバックを送信", icon: "💬", tier: "gold", criteriaType: "feedback_count", criteriaValue: 10 },
+        { id: 4, name: "チームプレイヤー", description: "チーム全員にフィードバック", icon: "🤝", tier: "platinum", criteriaType: "team_player", criteriaValue: 1 },
+      ];
+    }),
+
+    myBadges: protectedProcedure.query(({ ctx }) => {
+      // Mock user badges - return empty array for now
+      const userActions = mockStore.getActions({ userId: ctx.user.id });
+      const badges = [];
+
+      // First action badge
+      if (userActions.length > 0) {
+        badges.push({
+          id: 1,
+          badge: { id: 1, name: "初めてのアクション", description: "最初のアクションを作成", icon: "🎯", tier: "bronze" },
+          earnedAt: userActions[0]?.createdAt || new Date(),
+        });
+      }
+
+      return badges;
+    }),
+
+    userBadges: protectedProcedure
+      .input(z.object({ userId: z.number() }))
+      .query(({ input }) => {
+        const userActions = mockStore.getActions({ userId: input.userId });
+        const badges = [];
+
+        if (userActions.length > 0) {
+          badges.push({
+            id: 1,
+            badge: { id: 1, name: "初めてのアクション", description: "最初のアクションを作成", icon: "🎯", tier: "bronze" },
+            earnedAt: userActions[0]?.createdAt || new Date(),
+          });
+        }
+
+        return badges;
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
