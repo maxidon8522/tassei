@@ -138,6 +138,14 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const feedbackReplies = pgTable("feedback_replies", {
+  id: serial("id").primaryKey(),
+  feedbackId: integer("feedback_id").notNull(),
+  userId: integer("user_id").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // ============================================
 // Schema object for Drizzle
 // ============================================
@@ -149,6 +157,7 @@ export const schema = {
   feedbacks,
   reactions,
   notifications,
+  feedbackReplies,
 };
 
 // ============================================

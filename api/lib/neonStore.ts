@@ -493,22 +493,24 @@ class NeonStore {
   }
 
   // ============================================
-  // Feedback Replies (in-memory only for now - table not yet in Neon schema)
+  // Feedback Replies
   // ============================================
-  private feedbackReplies: Array<{ id: number; feedbackId: number; userId: number; content: string; createdAt: Date }> = [];
-
   async createFeedbackReplyAsync(data: { feedbackId: number; userId: number; content: string }): Promise<any> {
-    const reply = {
-      id: this.feedbackReplies.length + 1,
-      ...data,
-      createdAt: new Date(),
-    };
-    this.feedbackReplies.push(reply);
-    return reply;
+    if (!db) {
+      // Fallback to in-memory
+      return { id: Date.now(), ...data, createdAt: new Date() };
+    }
+    const result = await db.insert(schema.feedbackReplies).values({
+      feedbackId: data.feedbackId,
+      userId: data.userId,
+      content: data.content,
+    }).returning();
+    return result[0];
   }
 
   async getFeedbackRepliesAsync(feedbackId: number): Promise<any[]> {
-    return this.feedbackReplies.filter(r => r.feedbackId === feedbackId);
+    if (!db) return [];
+    return db.select().from(schema.feedbackReplies).where(eq(schema.feedbackReplies.feedbackId, feedbackId));
   }
 
   // ============================================

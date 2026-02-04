@@ -545,12 +545,20 @@ export const appRouter = router({
     allWithDetails: protectedProcedure.query(async () => {
       const allFeedbacks = await mockStore.getFeedbacksAsync();
       const sorted = allFeedbacks.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      return Promise.all(sorted.map(async f => ({
-        ...f,
-        fromUser: await mockStore.getUserByIdAsync(f.fromUserId),
-        toUser: await mockStore.getUserByIdAsync(f.toUserId),
-        action: f.actionId ? await mockStore.getActionByIdAsync(f.actionId) : null,
-      })));
+      return Promise.all(sorted.map(async f => {
+        const replies = await mockStore.getFeedbackRepliesAsync(f.id);
+        const repliesWithUsers = await Promise.all(replies.map(async (r: any) => ({
+          ...r,
+          user: await mockStore.getUserByIdAsync(r.userId),
+        })));
+        return {
+          ...f,
+          fromUser: await mockStore.getUserByIdAsync(f.fromUserId),
+          toUser: await mockStore.getUserByIdAsync(f.toUserId),
+          action: f.actionId ? await mockStore.getActionByIdAsync(f.actionId) : null,
+          replies: repliesWithUsers,
+        };
+      }));
     }),
 
     // 称賛受け取りランキング
@@ -898,8 +906,28 @@ export const appRouter = router({
     }),
 
     getVapidPublicKey: publicProcedure.query(() => {
-      return process.env.VAPID_PUBLIC_KEY || "";
+      return { publicKey: process.env.VAPID_PUBLIC_KEY || "" };
     }),
+
+    registerPush: protectedProcedure
+      .input(z.object({
+        endpoint: z.string(),
+        p256dh: z.string(),
+        auth: z.string(),
+        deviceInfo: z.string().optional(),
+        userAgent: z.string().optional(),
+      }))
+      .mutation(({ ctx, input }) => {
+        // TODO: Save push subscription to database
+        return { success: true };
+      }),
+
+    unregisterPush: protectedProcedure
+      .input(z.object({ endpoint: z.string() }))
+      .mutation(({ input }) => {
+        // TODO: Remove push subscription from database
+        return { success: true };
+      }),
 
     subscribePush: protectedProcedure
       .input(z.object({

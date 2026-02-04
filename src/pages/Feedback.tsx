@@ -296,6 +296,22 @@ export default function FeedbackPage() {
               {/* Replies Section */}
               {isExpanded && (
                 <div className="mt-4 space-y-3 pl-4 border-l-2 border-muted">
+                  {/* Existing Replies */}
+                  {feedback.replies && feedback.replies.length > 0 && (
+                    <div className="space-y-2">
+                      {feedback.replies.map((reply: any) => (
+                        <div key={reply.id} className="p-2 rounded-lg bg-muted/30 text-sm">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-medium text-xs">{reply.user?.displayName || reply.user?.name || "ユーザー"}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(new Date(reply.createdAt), { addSuffix: true, locale: ja })}
+                            </span>
+                          </div>
+                          <p className="text-sm">{reply.content}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {/* Reply Input */}
                   {replyingTo === feedback.id && (
                     <div className="flex gap-2">
