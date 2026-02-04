@@ -86,6 +86,20 @@ class NeonStore {
     return true;
   }
 
+  async updateUserAsync(userId: number, data: Partial<Omit<User, 'id'>>): Promise<User | null> {
+    if (!db) {
+      const user = this.initialData.users.find((u: any) => u.id === userId);
+      if (!user) return null;
+      Object.assign(user, data);
+      return user;
+    }
+    const result = await db.update(schema.users)
+      .set(data)
+      .where(eq(schema.users.id, userId))
+      .returning();
+    return result[0] || null;
+  }
+
   // ============================================
   // Teams
   // ============================================
@@ -476,6 +490,25 @@ class NeonStore {
       ))
       .returning();
     return result.length > 0;
+  }
+
+  // ============================================
+  // Feedback Replies (in-memory only for now - table not yet in Neon schema)
+  // ============================================
+  private feedbackReplies: Array<{ id: number; feedbackId: number; userId: number; content: string; createdAt: Date }> = [];
+
+  async createFeedbackReplyAsync(data: { feedbackId: number; userId: number; content: string }): Promise<any> {
+    const reply = {
+      id: this.feedbackReplies.length + 1,
+      ...data,
+      createdAt: new Date(),
+    };
+    this.feedbackReplies.push(reply);
+    return reply;
+  }
+
+  async getFeedbackRepliesAsync(feedbackId: number): Promise<any[]> {
+    return this.feedbackReplies.filter(r => r.feedbackId === feedbackId);
   }
 
   // ============================================

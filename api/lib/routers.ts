@@ -629,13 +629,20 @@ export const appRouter = router({
         return { praise };
       }),
 
-    // リプライ機能（将来実装）
+    // リプライ機能
     reply: protectedProcedure
       .input(z.object({ feedbackId: z.number(), content: z.string() }))
-      .mutation(({ input }) => {
-        // TODO: 将来的にリプライテーブルに保存
-        console.log(`Reply to feedback ${input.feedbackId}: ${input.content}`);
-        return { success: true };
+      .mutation(async ({ ctx, input }) => {
+        const feedback = await mockStore.getFeedbacksAsync().then(f => f.find(fb => fb.id === input.feedbackId));
+        if (!feedback) throw new TRPCError({ code: "NOT_FOUND", message: "フィードバックが見つかりません" });
+        
+        const reply = await mockStore.createFeedbackReplyAsync({
+          feedbackId: input.feedbackId,
+          userId: ctx.user.id,
+          content: input.content,
+        });
+        
+        return { success: true, reply };
       }),
 
     // リアクション機能（将来実装）
@@ -713,6 +720,42 @@ export const appRouter = router({
         user.role = input.role;
         user.updatedAt = new Date();
         return { success: true };
+      }),
+
+    updateProfile: protectedProcedure
+      .input(z.object({
+        displayName: z.string().optional(),
+        avatarUrl: z.string().nullable().optional(),
+        department: z.string().optional(),
+        jobTitle: z.string().optional(),
+        bio: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const user = await mockStore.getUserByIdAsync(ctx.user.id);
+        if (!user) throw new TRPCError({ code: "NOT_FOUND" });
+        
+        const updates: Record<string, any> = {};
+        if (input.displayName !== undefined) updates.displayName = input.displayName;
+        if (input.avatarUrl !== undefined) updates.avatarUrl = input.avatarUrl;
+        if (input.department !== undefined) updates.department = input.department;
+        if (input.jobTitle !== undefined) updates.jobTitle = input.jobTitle;
+        if (input.bio !== undefined) updates.bio = input.bio;
+        updates.updatedAt = new Date();
+        
+        await mockStore.updateUserAsync(ctx.user.id, updates);
+        return { success: true };
+      }),
+
+    uploadAvatar: protectedProcedure
+      .input(z.object({
+        base64Data: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // In a real app, you would upload to a storage service
+        // For now, just return the base64 as a data URL
+        const url = `data:${input.mimeType};base64,${input.base64Data}`;
+        return { url };
       }),
 
     stats: protectedProcedure.query(({ ctx }) => {
@@ -829,17 +872,25 @@ export const appRouter = router({
 
     updateSettings: protectedProcedure
       .input(z.object({
-        approvalNotification: z.boolean().optional(),
-        feedbackNotification: z.boolean().optional(),
-        deadlineNotification: z.boolean().optional(),
-        mentionNotification: z.boolean().optional(),
-        actionRequestNotification: z.boolean().optional(),
-        weeklySummaryNotification: z.boolean().optional(),
-        badgeNotification: z.boolean().optional(),
-        pushEnabled: z.boolean().optional(),
+        approvalNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        feedbackNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        deadlineNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        mentionNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        actionRequestNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        weeklySummaryNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        badgeNotification: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
+        pushEnabled: z.union([z.boolean(), z.enum(["yes", "no"])]).optional(),
       }))
       .mutation(({ ctx, input }) => {
-        return { success: true, ...input };
+        // Convert "yes"/"no" strings to booleans for storage
+        const normalized: Record<string, boolean | undefined> = {};
+        for (const [key, value] of Object.entries(input)) {
+          if (value === "yes") normalized[key] = true;
+          else if (value === "no") normalized[key] = false;
+          else if (typeof value === "boolean") normalized[key] = value;
+        }
+        // TODO: Save to database
+        return { success: true, ...normalized };
       }),
 
     getPushSubscriptions: protectedProcedure.query(({ ctx }) => {
