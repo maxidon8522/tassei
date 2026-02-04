@@ -160,8 +160,13 @@ function createDb() {
     console.warn('[DB] DATABASE_URL not set, database features will be unavailable');
     return null;
   }
-  const sql = neon(url);
-  return drizzle(sql, { schema });
+  try {
+    const sql = neon(url);
+    return drizzle({ client: sql, schema });
+  } catch (e) {
+    console.error('[DB] Failed to create connection:', e);
+    return null;
+  }
 }
 
 export const db = createDb();
