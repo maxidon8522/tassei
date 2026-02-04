@@ -91,7 +91,7 @@ export const appRouter = router({
         parentGoalId: z.number().optional(),
         teamId: z.number().optional(),
         targetValue: z.number().optional(),
-        deadline: z.date().optional(),
+        deadline: z.coerce.date().optional(),
       }))
       .mutation(({ ctx, input }) => {
         const goal = mockStore.createGoal({
@@ -117,7 +117,7 @@ export const appRouter = router({
         currentValue: z.number().optional(),
         targetValue: z.number().optional(),
         status: z.enum(["active", "completed", "archived"]).optional(),
-        deadline: z.date().optional(),
+        deadline: z.coerce.date().optional(),
       }))
       .mutation(({ input }) => {
         const goal = mockStore.updateGoal(input.id, input);
@@ -234,7 +234,7 @@ export const appRouter = router({
         durationMinutes: z.number().optional(),
         priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
         importance: z.enum(["low", "medium", "high", "critical"]).optional(),
-        deadline: z.date().optional(),
+        deadline: z.coerce.date().optional(),
       }))
       .mutation(({ ctx, input }) => {
         const action = mockStore.createAction({
@@ -292,7 +292,7 @@ export const appRouter = router({
         durationMinutes: z.number().optional(),
         priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
         importance: z.enum(["low", "medium", "high", "critical"]).optional(),
-        deadline: z.date().optional(),
+        deadline: z.coerce.date().optional(),
       }))
       .mutation(({ input }) => {
         const action = mockStore.updateAction(input.id, input);
