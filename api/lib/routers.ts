@@ -3,6 +3,14 @@ import { z } from "zod";
 import superjson from "superjson";
 import type { Context } from "./context.js";
 import { mockStore } from "./neonStore.js";
+import { 
+  notifyActionCreated, 
+  notifyActionCompleted, 
+  notifyApprovalRequest,
+  notifyApprovalResult,
+  getSlackStatus,
+  isSlackEnabled 
+} from "./slack.js";
 
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
@@ -232,6 +240,45 @@ export const appRouter = router({
       })));
     }),
 
+    // マネージャー用：自分が承認すべきアクション（他のユーザーの承認待ち）
+    pendingApprovals: protectedProcedure.query(async ({ ctx }) => {
+      // マネージャー以上のみアクセス可能
+      if (ctx.user.position !== "manager" && ctx.user.position !== "ceo") {
+        return [];
+      }
+      const allActions = await mockStore.getActionsAsync({});
+      const filtered = allActions.filter(a => 
+        a.userId !== ctx.user.id &&  // 自分のアクションは除外
+        a.actionStatus === "completed" && 
+        a.approvalStatus === "pending"
+      );
+      return Promise.all(filtered.map(async a => ({
+        ...a,
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
+    }),
+
+    // 自分がメンションされているアクション
+    mentioned: protectedProcedure.query(async ({ ctx }) => {
+      const actions = await mockStore.getMentionedActionsForUserAsync(ctx.user.id);
+      return Promise.all(actions.map(async a => ({
+        ...a,
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
+    }),
+
+    // 自分が共同作業者として参加しているアクション
+    collaborated: protectedProcedure.query(async ({ ctx }) => {
+      const actions = await mockStore.getCollaboratedActionsForUserAsync(ctx.user.id);
+      return Promise.all(actions.map(async a => ({
+        ...a,
+        user: await mockStore.getUserByIdAsync(a.userId),
+        goal: a.goalId ? await mockStore.getGoalByIdAsync(a.goalId) : null,
+      })));
+    }),
+
     create: protectedProcedure
       .input(z.object({
         title: z.string().optional(),
@@ -241,6 +288,8 @@ export const appRouter = router({
         priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
         importance: z.enum(["low", "medium", "high", "critical"]).optional(),
         deadline: z.coerce.date().optional(),
+        mentionUserIds: z.array(z.number()).optional(),
+        collaboratorUserIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const action = await mockStore.createActionAsync({
@@ -282,11 +331,48 @@ export const appRouter = router({
           }
         }
 
+        // メンション/共同作業者を保存
+        if (input.mentionUserIds?.length) {
+          for (const userId of input.mentionUserIds) {
+            await mockStore.addActionMentionAsync(action.id, userId);
+          }
+        }
+        if (input.collaboratorUserIds?.length) {
+          for (const userId of input.collaboratorUserIds) {
+            await mockStore.addActionCollaboratorAsync(action.id, userId);
+          }
+        }
+
+        // Slack通知: アクション作成
+        const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
+        notifyActionCreated({
+          actionId: action.id,
+          actionContent: action.content,
+          userName: ctx.user.displayName || ctx.user.name || "ユーザー",
+          userId: ctx.user.id,
+          goalTitle: goal?.title || undefined,
+          deadline: action.deadline,
+          priority: action.priority,
+        }).catch(console.error);
+
+        // 承認が必要な場合、マネージャーに通知
+        if (action.approvalStatus === "pending") {
+          notifyApprovalRequest({
+            actionId: action.id,
+            actionContent: action.content,
+            requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
+            requesterId: ctx.user.id,
+            goalTitle: goal?.title || undefined,
+            deadline: action.deadline,
+            priority: action.priority,
+          }).catch(console.error);
+        }
+
         // userとgoalはctxから取得するか、nullを返す
         return {
           ...action,
           user: ctx.user,
-          goal: action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null,
+          goal: goal,
         };
       }),
 
@@ -313,12 +399,34 @@ export const appRouter = router({
 
     complete: protectedProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "completed",
           approvalStatus: "pending",
         });
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
+
+        // Slack通知: アクション完了
+        const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
+        notifyActionCompleted({
+          actionId: action.id,
+          actionContent: action.content,
+          userName: ctx.user.displayName || ctx.user.name || "ユーザー",
+          userId: ctx.user.id,
+          goalTitle: goal?.title || undefined,
+        }).catch(console.error);
+
+        // 承認待ちになったので、マネージャーに通知
+        notifyApprovalRequest({
+          actionId: action.id,
+          actionContent: action.content,
+          requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
+          requesterId: ctx.user.id,
+          goalTitle: goal?.title || undefined,
+          deadline: action.deadline,
+          priority: action.priority,
+        }).catch(console.error);
+
         return { success: true, action };
       }),
 
@@ -345,12 +453,23 @@ export const appRouter = router({
           relatedUserId: null,
         });
 
+        // Slack通知: 承認結果
+        const approver = await mockStore.getUserByIdAsync(ctx.user.id);
+        notifyApprovalResult({
+          actionId: action.id,
+          actionContent: action.content,
+          requesterUserId: action.userId,
+          approverName: approver?.displayName || approver?.name || "マネージャー",
+          approved: true,
+          comment: input.comment,
+        }).catch(console.error);
+
         return { success: true, action };
       }),
 
     reject: protectedProcedure
       .input(z.object({ id: z.number(), reason: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "rejected",
           approvalStatus: "rejected",
@@ -367,6 +486,17 @@ export const appRouter = router({
           relatedActionId: action.id,
           relatedUserId: null,
         });
+
+        // Slack通知: 却下結果
+        const rejecter = await mockStore.getUserByIdAsync(ctx.user.id);
+        notifyApprovalResult({
+          actionId: action.id,
+          actionContent: action.content,
+          requesterUserId: action.userId,
+          approverName: rejecter?.displayName || rejecter?.name || "マネージャー",
+          approved: false,
+          comment: input.reason,
+        }).catch(console.error);
 
         return { success: true, action };
       }),

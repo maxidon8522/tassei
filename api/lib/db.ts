@@ -146,6 +146,21 @@ export const feedbackReplies = pgTable("feedback_replies", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const actionMentions = pgTable("action_mentions", {
+  id: serial("id").primaryKey(),
+  actionId: integer("action_id").notNull(),
+  userId: integer("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const actionCollaborators = pgTable("action_collaborators", {
+  id: serial("id").primaryKey(),
+  actionId: integer("action_id").notNull(),
+  userId: integer("user_id").notNull(),
+  role: varchar("role", { length: 50 }).default("collaborator"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // ============================================
 // Schema object for Drizzle
 // ============================================
@@ -158,6 +173,8 @@ export const schema = {
   reactions,
   notifications,
   feedbackReplies,
+  actionMentions,
+  actionCollaborators,
 };
 
 // ============================================

@@ -514,6 +514,72 @@ class NeonStore {
   }
 
   // ============================================
+  // Action Mentions
+  // ============================================
+  async addActionMentionAsync(actionId: number, userId: number): Promise<any> {
+    if (!db) {
+      return { id: Date.now(), actionId, userId, createdAt: new Date() };
+    }
+    const result = await db.insert(schema.actionMentions).values({
+      actionId,
+      userId,
+    }).returning();
+    return result[0];
+  }
+
+  async getActionMentionsAsync(actionId: number): Promise<any[]> {
+    if (!db) return [];
+    return db.select().from(schema.actionMentions).where(eq(schema.actionMentions.actionId, actionId));
+  }
+
+  async getMentionedActionsForUserAsync(userId: number): Promise<any[]> {
+    if (!db) return [];
+    const mentions = await db.select().from(schema.actionMentions).where(eq(schema.actionMentions.userId, userId));
+    const actionIds = mentions.map(m => m.actionId);
+    if (actionIds.length === 0) return [];
+    return db.select().from(schema.actions).where(sql`${schema.actions.id} IN (${sql.join(actionIds, sql`, `)})`);
+  }
+
+  // ============================================
+  // Action Collaborators
+  // ============================================
+  async addActionCollaboratorAsync(actionId: number, userId: number, role: string = "collaborator"): Promise<any> {
+    if (!db) {
+      return { id: Date.now(), actionId, userId, role, createdAt: new Date() };
+    }
+    const result = await db.insert(schema.actionCollaborators).values({
+      actionId,
+      userId,
+      role,
+    }).returning();
+    return result[0];
+  }
+
+  async getActionCollaboratorsAsync(actionId: number): Promise<any[]> {
+    if (!db) return [];
+    return db.select().from(schema.actionCollaborators).where(eq(schema.actionCollaborators.actionId, actionId));
+  }
+
+  async getCollaboratedActionsForUserAsync(userId: number): Promise<any[]> {
+    if (!db) return [];
+    const collaborations = await db.select().from(schema.actionCollaborators).where(eq(schema.actionCollaborators.userId, userId));
+    const actionIds = collaborations.map(c => c.actionId);
+    if (actionIds.length === 0) return [];
+    return db.select().from(schema.actions).where(sql`${schema.actions.id} IN (${sql.join(actionIds, sql`, `)})`);
+  }
+
+  async removeActionCollaboratorAsync(actionId: number, userId: number): Promise<boolean> {
+    if (!db) return false;
+    const result = await db.delete(schema.actionCollaborators)
+      .where(and(
+        eq(schema.actionCollaborators.actionId, actionId),
+        eq(schema.actionCollaborators.userId, userId)
+      ))
+      .returning();
+    return result.length > 0;
+  }
+
+  // ============================================
   // Utility: Check if DB is available
   // ============================================
   get isDbAvailable(): boolean {

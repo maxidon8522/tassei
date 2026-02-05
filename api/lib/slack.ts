@@ -1,0 +1,443 @@
+/**
+ * Slack通知モジュール
+ * アクション追加/完了、承認依頼などの通知を送信
+ */
+
+import { WebClient } from "@slack/web-api";
+
+// Slack クライアント (環境変数が設定されている場合のみ初期化)
+const slackToken = process.env.SLACK_BOT_TOKEN;
+const slack = slackToken ? new WebClient(slackToken) : null;
+
+// デフォルトチャンネル
+const DEFAULT_CHANNEL = process.env.SLACK_CHANNEL_ID || "";
+const MANAGER_CHANNEL = process.env.SLACK_MANAGER_CHANNEL || DEFAULT_CHANNEL;
+
+// 営業時間チェック (9:00-18:00 JST)
+function isBusinessHours(): boolean {
+  const now = new Date();
+  const jstHour = (now.getUTCHours() + 9) % 24;
+  const day = now.getUTCDay();
+  return day >= 1 && day <= 5 && jstHour >= 9 && jstHour < 18;
+}
+
+// Slack通知が有効かチェック
+export function isSlackEnabled(): boolean {
+  return !!slack && !!DEFAULT_CHANNEL;
+}
+
+// 基本的なメッセージ送信
+export async function sendSlackMessage(options: {
+  channel?: string;
+  text: string;
+  blocks?: any[];
+  threadTs?: string;
+}): Promise<boolean> {
+  if (!slack) {
+    console.log("[Slack] Not configured, skipping notification");
+    return false;
+  }
+
+  try {
+    await slack.chat.postMessage({
+      channel: options.channel || DEFAULT_CHANNEL,
+      text: options.text,
+      blocks: options.blocks,
+      thread_ts: options.threadTs,
+    });
+    return true;
+  } catch (error) {
+    console.error("[Slack] Error sending message:", error);
+    return false;
+  }
+}
+
+// ========================================
+// アクション関連の通知
+// ========================================
+
+interface ActionNotifyOptions {
+  actionId: number;
+  actionContent: string;
+  userName: string;
+  userId: number;
+  goalTitle?: string;
+  deadline?: Date | null;
+  priority?: string;
+  appUrl?: string;
+}
+
+/**
+ * アクション作成通知
+ */
+export async function notifyActionCreated(options: ActionNotifyOptions): Promise<boolean> {
+  if (!isSlackEnabled()) return false;
+
+  const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const deadlineText = options.deadline 
+    ? `📅 期限: ${new Date(options.deadline).toLocaleDateString("ja-JP")}`
+    : "";
+  const priorityEmoji = {
+    urgent: "🔴",
+    high: "🟠",
+    medium: "🟡",
+    low: "🟢",
+  }[options.priority || "medium"] || "🟡";
+
+  const blocks = [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `✨ *新しいアクションが追加されました*`,
+      },
+    },
+    {
+      type: "section",
+      fields: [
+        {
+          type: "mrkdwn",
+          text: `*担当者*\n${options.userName}`,
+        },
+        {
+          type: "mrkdwn",
+          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+        },
+      ],
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `📝 *内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+      },
+    },
+  ];
+
+  if (options.goalTitle) {
+    blocks.push({
+      type: "context",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: `🎯 目標: ${options.goalTitle}`,
+        },
+      ],
+    } as any);
+  }
+
+  if (deadlineText) {
+    blocks.push({
+      type: "context",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: deadlineText,
+        },
+      ],
+    } as any);
+  }
+
+  blocks.push({
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "📋 詳細を見る",
+        },
+        url: `${appUrl}/actions/${options.actionId}`,
+      },
+    ],
+  } as any);
+
+  return sendSlackMessage({
+    text: `✨ ${options.userName}さんが新しいアクションを追加しました: ${options.actionContent.slice(0, 50)}...`,
+    blocks,
+  });
+}
+
+/**
+ * アクション完了通知
+ */
+export async function notifyActionCompleted(options: ActionNotifyOptions): Promise<boolean> {
+  if (!isSlackEnabled()) return false;
+
+  const appUrl = options.appUrl || "https://tassei.vercel.app";
+
+  const blocks = [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `🎉 *アクションが完了しました！*`,
+      },
+    },
+    {
+      type: "section",
+      fields: [
+        {
+          type: "mrkdwn",
+          text: `*担当者*\n${options.userName}`,
+        },
+      ],
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `✅ *完了したアクション*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+      },
+    },
+    {
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "👏 称賛を送る",
+          },
+          url: `${appUrl}/feedback?userId=${options.userId}`,
+          style: "primary",
+        },
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "📋 詳細を見る",
+          },
+          url: `${appUrl}/actions/${options.actionId}`,
+        },
+      ],
+    },
+  ];
+
+  return sendSlackMessage({
+    text: `🎉 ${options.userName}さんがアクションを完了しました: ${options.actionContent.slice(0, 50)}...`,
+    blocks,
+  });
+}
+
+// ========================================
+// 承認関連の通知
+// ========================================
+
+interface ApprovalNotifyOptions {
+  actionId: number;
+  actionContent: string;
+  requesterName: string;
+  requesterId: number;
+  goalTitle?: string;
+  deadline?: Date | null;
+  priority?: string;
+  appUrl?: string;
+}
+
+/**
+ * 承認依頼通知（マネージャー向け）
+ */
+export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Promise<boolean> {
+  if (!isSlackEnabled()) return false;
+
+  const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const priorityEmoji = {
+    urgent: "🔴",
+    high: "🟠",
+    medium: "🟡",
+    low: "🟢",
+  }[options.priority || "medium"] || "🟡";
+
+  const blocks = [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `📬 *承認依頼が届きました*`,
+      },
+    },
+    {
+      type: "section",
+      fields: [
+        {
+          type: "mrkdwn",
+          text: `*申請者*\n${options.requesterName}`,
+        },
+        {
+          type: "mrkdwn",
+          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+        },
+      ],
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `📝 *アクション内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+      },
+    },
+  ];
+
+  if (options.goalTitle) {
+    blocks.push({
+      type: "context",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: `🎯 目標: ${options.goalTitle}`,
+        },
+      ],
+    } as any);
+  }
+
+  if (options.deadline) {
+    blocks.push({
+      type: "context",
+      elements: [
+        {
+          type: "mrkdwn",
+          text: `📅 期限: ${new Date(options.deadline).toLocaleDateString("ja-JP")}`,
+        },
+      ],
+    } as any);
+  }
+
+  blocks.push({
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "✅ 承認する",
+        },
+        url: `${appUrl}/actions/${options.actionId}?approve=true`,
+        style: "primary",
+      },
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "❌ 却下する",
+        },
+        url: `${appUrl}/actions/${options.actionId}?reject=true`,
+        style: "danger",
+      },
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "📋 詳細を見る",
+        },
+        url: `${appUrl}/actions/${options.actionId}`,
+      },
+    ],
+  } as any);
+
+  // マネージャー専用チャンネルに送信
+  return sendSlackMessage({
+    channel: MANAGER_CHANNEL,
+    text: `📬 ${options.requesterName}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`,
+    blocks,
+  });
+}
+
+/**
+ * 承認完了通知（申請者向け）
+ */
+export async function notifyApprovalResult(options: {
+  actionId: number;
+  actionContent: string;
+  requesterSlackId?: string;
+  requesterUserId?: number;
+  approverName: string;
+  approved: boolean;
+  comment?: string;
+  appUrl?: string;
+}): Promise<boolean> {
+  if (!isSlackEnabled()) return false;
+
+  const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const resultEmoji = options.approved ? "✅" : "❌";
+  const resultText = options.approved ? "承認されました" : "却下されました";
+
+  const blocks = [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `${resultEmoji} *アクションが${resultText}*`,
+      },
+    },
+    {
+      type: "section",
+      fields: [
+        {
+          type: "mrkdwn",
+          text: `*承認者*\n${options.approverName}`,
+        },
+      ],
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `📝 *アクション*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+      },
+    },
+  ];
+
+  if (options.comment) {
+    blocks.push({
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `💬 *コメント*\n${options.comment}`,
+      },
+    } as any);
+  }
+
+  blocks.push({
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "📋 詳細を見る",
+        },
+        url: `${appUrl}/actions/${options.actionId}`,
+      },
+    ],
+  } as any);
+
+  // DMで送信するか、デフォルトチャンネルに送信
+  // 将来的にはrequesterUserIdからSlack IDを取得する処理を追加
+  return sendSlackMessage({
+    channel: options.requesterSlackId || DEFAULT_CHANNEL,
+    text: `${resultEmoji} あなたのアクションが${resultText}: ${options.actionContent.slice(0, 50)}...`,
+    blocks,
+  });
+}
+
+// ========================================
+// ヘルパー関数
+// ========================================
+
+/**
+ * Slack連携状態を取得
+ */
+export function getSlackStatus(): {
+  enabled: boolean;
+  hasToken: boolean;
+  hasChannel: boolean;
+  hasManagerChannel: boolean;
+} {
+  return {
+    enabled: isSlackEnabled(),
+    hasToken: !!slackToken,
+    hasChannel: !!DEFAULT_CHANNEL,
+    hasManagerChannel: !!MANAGER_CHANNEL,
+  };
+}
