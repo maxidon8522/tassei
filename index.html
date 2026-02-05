@@ -100,18 +100,7 @@
         align-items: center;
         justify-content: center;
         transition: opacity 0.5s ease-out;
-      }
-      
-      /* Light theme (default) */
-      #splash-screen {
-        background-color: #ffffff;
-      }
-      
-      /* Dark theme */
-      @media (prefers-color-scheme: dark) {
-        #splash-screen {
-          background-color: #0a0a0a;
-        }
+        background-color: #0a0a0a;
       }
       
       #splash-screen.hidden {
@@ -129,17 +118,10 @@
         margin-top: 24px;
         width: 32px;
         height: 32px;
-        border: 3px solid rgba(0, 0, 0, 0.1);
-        border-top-color: #6366f1;
+        border: 3px solid rgba(255, 255, 255, 0.1);
+        border-top-color: #818cf8;
         border-radius: 50%;
         animation: spin 1s linear infinite;
-      }
-      
-      @media (prefers-color-scheme: dark) {
-        .splash-spinner {
-          border-color: rgba(255, 255, 255, 0.1);
-          border-top-color: #818cf8;
-        }
       }
       
       @keyframes pulse {
@@ -161,10 +143,7 @@
   <body>
     <!-- Splash Screen -->
     <div id="splash-screen">
-      <picture>
-        <source srcset="/logo-white.svg" media="(prefers-color-scheme: dark)" />
-        <img src="/logo-black.svg" alt="TASSEI" class="splash-logo" />
-      </picture>
+      <img src="/logo-white.svg" alt="TASSEI" class="splash-logo" />
       <div class="splash-spinner"></div>
     </div>
     
