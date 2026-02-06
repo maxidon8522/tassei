@@ -93,10 +93,28 @@ interface ActionNotifyOptions {
   actionContent: string;
   userName: string;
   userId: number;
+  userSlackId?: string | null;  // Slack IDがあればメンション可能
+  userSlackUsername?: string | null;  // Slackメンション時の表示名
   goalTitle?: string;
   deadline?: Date | null;
   priority?: string;
   appUrl?: string;
+}
+
+// ユーザー名をSlackメンション形式に変換
+// slackUsername があれば "@Yu Shibasaki" 形式で、slackId があれば "<@U123>" 形式
+function formatUserMention(userName: string, slackId?: string | null, slackUsername?: string | null): string {
+  if (slackId) {
+    // SlackのメンションはID形式（<@U123>）で送ると自動でSlackが名前に変換してくれる
+    // slackUsername はブロック表示用の名前として使う
+    return `<@${slackId}>`; // Slackメンション形式
+  }
+  return userName;
+}
+
+// ブロック表示用の名前（Slack名があればそれを使う）
+function getDisplayName(userName: string, slackUsername?: string | null): string {
+  return slackUsername || userName;
 }
 
 /**
@@ -106,6 +124,7 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const userMention = formatUserMention(options.userName, options.userSlackId);
   const deadlineText = options.deadline 
     ? `📅 期限: ${new Date(options.deadline).toLocaleDateString("ja-JP")}`
     : "";
@@ -129,7 +148,7 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
       fields: [
         {
           type: "mrkdwn",
-          text: `*担当者*\n${options.userName}`,
+          text: `*担当者*\n${userMention}`,
         },
         {
           type: "mrkdwn",
@@ -185,7 +204,7 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   } as any);
 
   return sendSlackMessage({
-    text: `✨ ${options.userName}さんが新しいアクションを追加しました: ${options.actionContent.slice(0, 50)}...`,
+    text: `✨ ${userMention}さんが新しいアクションを追加しました: ${options.actionContent.slice(0, 50)}...`,
     blocks,
   });
 }
@@ -197,6 +216,7 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const userMention = formatUserMention(options.userName, options.userSlackId);
 
   const blocks = [
     {
@@ -211,7 +231,7 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
       fields: [
         {
           type: "mrkdwn",
-          text: `*担当者*\n${options.userName}`,
+          text: `*担当者*\n${userMention}`,
         },
       ],
     },
@@ -247,7 +267,7 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
   ];
 
   return sendSlackMessage({
-    text: `🎉 ${options.userName}さんがアクションを完了しました: ${options.actionContent.slice(0, 50)}...`,
+    text: `🎉 ${userMention}さんがアクションを完了しました: ${options.actionContent.slice(0, 50)}...`,
     blocks,
   });
 }
@@ -261,6 +281,8 @@ interface ApprovalNotifyOptions {
   actionContent: string;
   requesterName: string;
   requesterId: number;
+  requesterSlackId?: string | null;  // 申請者のSlack ID
+  requesterSlackUsername?: string | null;  // 申請者のSlack表示名
   goalTitle?: string;
   deadline?: Date | null;
   priority?: string;
@@ -274,6 +296,7 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  const requesterMention = formatUserMention(options.requesterName, options.requesterSlackId);
   const priorityEmoji = {
     urgent: "🔴",
     high: "🟠",
@@ -294,7 +317,7 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
       fields: [
         {
           type: "mrkdwn",
-          text: `*申請者*\n${options.requesterName}`,
+          text: `*申請者*\n${requesterMention}`,
         },
         {
           type: "mrkdwn",
@@ -370,7 +393,7 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
   // マネージャー専用チャンネルに送信
   return sendSlackMessage({
     channel: MANAGER_CHANNEL,
-    text: `📬 ${options.requesterName}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`,
+    text: `📬 ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`,
     blocks,
   });
 }

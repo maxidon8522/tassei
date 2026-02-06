@@ -350,6 +350,8 @@ export const appRouter = router({
           actionContent: action.content,
           userName: ctx.user.displayName || ctx.user.name || "ユーザー",
           userId: ctx.user.id,
+          userSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
+          userSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
           goalTitle: goal?.title || undefined,
           deadline: action.deadline,
           priority: action.priority,
@@ -362,6 +364,8 @@ export const appRouter = router({
             actionContent: action.content,
             requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
             requesterId: ctx.user.id,
+            requesterSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
+            requesterSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
             goalTitle: goal?.title || undefined,
             deadline: action.deadline,
             priority: action.priority,
@@ -413,6 +417,8 @@ export const appRouter = router({
           actionContent: action.content,
           userName: ctx.user.displayName || ctx.user.name || "ユーザー",
           userId: ctx.user.id,
+          userSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
+          userSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
           goalTitle: goal?.title || undefined,
         }).catch(console.error);
 
@@ -422,6 +428,8 @@ export const appRouter = router({
           actionContent: action.content,
           requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
           requesterId: ctx.user.id,
+          requesterSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
+          requesterSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
           goalTitle: goal?.title || undefined,
           deadline: action.deadline,
           priority: action.priority,
@@ -868,6 +876,8 @@ export const appRouter = router({
         department: z.string().optional(),
         jobTitle: z.string().optional(),
         bio: z.string().optional(),
+        slackUserId: z.string().nullable().optional(),  // Slack連携用 (U1234567890形式)
+        slackUsername: z.string().nullable().optional(),  // Slackメンション時の表示名
       }))
       .mutation(async ({ ctx, input }) => {
         const user = await mockStore.getUserByIdAsync(ctx.user.id);
@@ -879,6 +889,8 @@ export const appRouter = router({
         if (input.department !== undefined) updates.department = input.department;
         if (input.jobTitle !== undefined) updates.jobTitle = input.jobTitle;
         if (input.bio !== undefined) updates.bio = input.bio;
+        if (input.slackUserId !== undefined) updates.slackUserId = input.slackUserId;
+        if (input.slackUsername !== undefined) updates.slackUsername = input.slackUsername;
         updates.updatedAt = new Date();
         
         await mockStore.updateUserAsync(ctx.user.id, updates);

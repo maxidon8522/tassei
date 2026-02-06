@@ -39,6 +39,8 @@ export const users = pgTable("users", {
   department: varchar("department", { length: 255 }),
   jobTitle: varchar("job_title", { length: 255 }),
   bio: text("bio"),
+  slackUserId: varchar("slack_user_id", { length: 32 }),  // Slack連携用: U1234567890 形式
+  slackUsername: varchar("slack_username", { length: 100 }),  // Slackメンション時の表示名: @Yu Shibasaki
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   lastSignedIn: timestamp("last_signed_in").defaultNow().notNull(),
