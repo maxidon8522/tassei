@@ -315,8 +315,8 @@ export const appRouter = router({
           priority: input.priority || "medium",
           importance: input.importance || "medium",
           deadline: input.deadline || null,
-          approvalStatus: "pending",
-          approvalRequestedToId: input.approvalRequestedToId || null,  // 承認依頼先
+          approvalStatus: "none",  // 作成時は承認待ちではない
+          approvalRequestedToId: input.approvalRequestedToId || null,  // 承認依頼先（完了時に使用）
           approvedById: null,
           approvedAt: null,
           approvalComment: null,
@@ -360,29 +360,7 @@ export const appRouter = router({
           priority: action.priority,
         }).catch(console.error);
 
-        // 承認が必要な場合、マネージャーに通知
-        if (action.approvalStatus === "pending") {
-          // 承認依頼先のユーザー情報を取得
-          const approver = input.approvalRequestedToId 
-            ? await mockStore.getUserByIdAsync(input.approvalRequestedToId)
-            : null;
-          notifyApprovalRequest({
-            actionId: action.id,
-            actionTitle: action.title,  // タイトルを追加
-            actionContent: action.content,
-            requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
-            requesterId: ctx.user.id,
-            requesterSlackId: (ctx.user as any).slackUserId,
-            requesterSlackUsername: (ctx.user as any).slackUsername,
-            approverName: approver?.displayName || approver?.name || undefined,
-            approverId: approver?.id,
-            approverSlackId: (approver as any)?.slackUserId,
-            approverSlackUsername: (approver as any)?.slackUsername,
-            goalTitle: goal?.title || undefined,
-            deadline: action.deadline,
-            priority: action.priority,
-          }).catch(console.error);
-        }
+        // 承認依頼は完了時に送信するため、作成時は送信しない
 
         // userとgoalはctxから取得するか、nullを返す
         return {
@@ -423,12 +401,9 @@ export const appRouter = router({
         const existingAction = await mockStore.getActionByIdAsync(input.id);
         if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
         
-        // すでに承認待ちの場合は、承認依頼を再送信しない
-        const wasAlreadyPending = existingAction.approvalStatus === "pending";
-        
         const updateData: any = {
           actionStatus: "completed",
-          approvalStatus: "pending",
+          approvalStatus: "pending",  // 完了時に承認待ちになる
         };
         // 承認依頼先が指定されていれば更新
         if (input.approvalRequestedToId) {
@@ -450,32 +425,29 @@ export const appRouter = router({
           goalTitle: goal?.title || undefined,
         }).catch(console.error);
 
-        // 承認依頼先のユーザー情報を取得
-        const approvalRequestedToId = input.approvalRequestedToId || (action as any).approvalRequestedToId;
+        // 承認依頼先のユーザー情報を取得（完了時に指定 or 作成時に設定済み）
+        const approvalRequestedToId = input.approvalRequestedToId || (existingAction as any).approvalRequestedToId;
         const approver = approvalRequestedToId 
           ? await mockStore.getUserByIdAsync(approvalRequestedToId)
           : null;
 
-        // すでに承認待ちだった場合は再送信しない（作成時に既に送信済み）
-        if (!wasAlreadyPending) {
-          // 承認待ちになったので、マネージャーに通知
-          notifyApprovalRequest({
-            actionId: action.id,
-            actionTitle: action.title,  // タイトルを追加
-            actionContent: action.content,
-            requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
-            requesterId: ctx.user.id,
-            requesterSlackId: (ctx.user as any).slackUserId,
-            requesterSlackUsername: (ctx.user as any).slackUsername,
-            approverName: approver?.displayName || approver?.name || undefined,
-            approverId: approver?.id,
-            approverSlackId: (approver as any)?.slackUserId,
-            approverSlackUsername: (approver as any)?.slackUsername,
-            goalTitle: goal?.title || undefined,
-            deadline: action.deadline,
-            priority: action.priority,
-          }).catch(console.error);
-        }
+        // 承認依頼を承認者のDMに送信（承認者が指定されている場合のみ）
+        notifyApprovalRequest({
+          actionId: action.id,
+          actionTitle: action.title,
+          actionContent: action.content,
+          requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
+          requesterId: ctx.user.id,
+          requesterSlackId: (ctx.user as any).slackUserId,
+          requesterSlackUsername: (ctx.user as any).slackUsername,
+          approverName: approver?.displayName || approver?.name || undefined,
+          approverId: approver?.id,
+          approverSlackId: (approver as any)?.slackUserId,
+          approverSlackUsername: (approver as any)?.slackUsername,
+          goalTitle: goal?.title || undefined,
+          deadline: action.deadline,
+          priority: action.priority,
+        }).catch(console.error);
 
         return { success: true, action };
       }),
