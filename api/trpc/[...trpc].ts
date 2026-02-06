@@ -48,7 +48,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   
   let user: any = null;
   if (mockUserId) {
-    user = mockStore.getUserById(parseInt(mockUserId, 10)) || null;
+    // DBから最新のユーザー情報を取得（slackUserId, slackUsernameを含む）
+    user = await mockStore.getUserByIdAsync(parseInt(mockUserId, 10)) || null;
   }
 
   // Store for cookies to be set
