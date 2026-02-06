@@ -125,7 +125,11 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  // メンション形式（<@U123>）
   const userMention = formatUserMention(options.userName, options.userSlackId);
+  // 表示用の名前（Slack名があればそれを使う）
+  const userDisplayName = options.userSlackUsername || options.userName;
+  
   const deadlineText = options.deadline 
     ? new Date(options.deadline).toLocaleDateString("ja-JP")
     : "";
@@ -221,7 +225,7 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   });
 
   return sendSlackMessage({
-    text: `✨ ${userMention} さんが新しいアクションを追加しました: ${displayTitle}`,
+    text: `✨ ${userDisplayName} さんが新しいアクションを追加しました: ${displayTitle}`,
     blocks,
   });
 }
@@ -233,7 +237,10 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  // メンション形式（<@U123>）
   const userMention = formatUserMention(options.userName, options.userSlackId);
+  // 表示用の名前（Slack名があればそれを使う）
+  const userDisplayName = options.userSlackUsername || options.userName;
   const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
 
   const blocks: any[] = [
@@ -303,7 +310,7 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
   });
 
   return sendSlackMessage({
-    text: `🎉 ${userMention} さんがアクションを完了しました: ${displayTitle}`,
+    text: `🎉 ${userDisplayName} さんがアクションを完了しました: ${displayTitle}`,
     blocks,
   });
 }
@@ -332,15 +339,23 @@ interface ApprovalNotifyOptions {
 
 /**
  * 承認依頼通知（マネージャー向け）
+ * 承認者が指定されている場合は、その人のDMに送信
  */
 export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Promise<boolean> {
   if (!isSlackEnabled()) return false;
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
+  
+  // 申請者の表示名（Slack名があればそれを使う、メンション形式）
   const requesterMention = formatUserMention(options.requesterName, options.requesterSlackId);
+  // 申請者の表示用名前（Slack名があればそれを使う）
+  const requesterDisplayName = options.requesterSlackUsername || options.requesterName;
+  
+  // 承認者のメンション
   const approverMention = options.approverSlackId 
     ? formatUserMention(options.approverName || "承認者", options.approverSlackId)
     : null;
+  
   const priorityEmoji = {
     urgent: "🔴",
     high: "🟠",
@@ -352,7 +367,7 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
     : "";
   const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
 
-  // 承認者が指定されている場合、その人にメンション
+  // 承認者が指定されている場合、その人にDMでメンション
   const headerText = approverMention
     ? `📬 ${approverMention} *承認依頼が届きました*`
     : `📬 *承認依頼が届きました*`;
@@ -457,13 +472,15 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
     ],
   });
 
-  // マネージャー専用チャンネルに送信
-  const notifyText = approverMention
-    ? `📬 ${approverMention} ${requesterMention} さんから承認依頼: ${displayTitle}`
-    : `📬 ${requesterMention} さんから承認依頼: ${displayTitle}`;
+  // 通知テキスト（Slack名を使用）
+  const notifyText = `📬 ${requesterDisplayName} さんから承認依頼: ${displayTitle}`;
+  
+  // 承認者が指定されている場合は、その人のDMに送信
+  // 承認者のSlack IDがあればDM、なければマネージャーチャンネルに送信
+  const targetChannel = options.approverSlackId || MANAGER_CHANNEL;
     
   return sendSlackMessage({
-    channel: MANAGER_CHANNEL,
+    channel: targetChannel,
     text: notifyText,
     blocks,
   });
