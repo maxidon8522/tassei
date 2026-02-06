@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -40,7 +41,8 @@ import { formatDistanceToNow, format, isPast, isFuture, addDays } from "date-fns
 import { ja } from "date-fns/locale";
 
 export default function ApprovalsPage() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   const [selectedAction, setSelectedAction] = useState<any>(null);
   const [approvalComment, setApprovalComment] = useState("");
@@ -54,6 +56,42 @@ export default function ApprovalsPage() {
 
   const { data: pendingActions, isLoading } = trpc.approval.pending.useQuery();
   const { data: upcomingDeadlines } = trpc.approval.upcomingDeadlines.useQuery({ daysAhead: 7 });
+
+  // Slackからのリンク処理: ?action=123&do=approve または ?action=123&do=reject
+  useEffect(() => {
+    if (authLoading) return;
+    
+    const params = new URLSearchParams(window.location.search);
+    const actionId = params.get("action");
+    const doAction = params.get("do");
+    
+    // 未ログインの場合はログインページにリダイレクト（戻りURLを保持）
+    if (!user && actionId) {
+      const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+      setLocation(`/login?return=${returnUrl}`);
+      return;
+    }
+    
+    // アクションIDがあり、データがロードされたら対象のアクションを選択
+    if (actionId && pendingActions && !selectedAction) {
+      const targetAction = pendingActions.find(a => a.action.id === parseInt(actionId));
+      if (targetAction) {
+        setSelectedAction(targetAction);
+        
+        // do=approve なら承認ダイアログ表示
+        if (doAction === "approve") {
+          toast.info("承認するアクションを選択しました", { description: "内容を確認して承認してください" });
+        }
+        // do=reject なら却下ダイアログを開く
+        if (doAction === "reject") {
+          setIsRejectDialogOpen(true);
+        }
+        
+        // URLからパラメータを削除（履歴を汚さない）
+        window.history.replaceState({}, "", "/approvals");
+      }
+    }
+  }, [user, authLoading, pendingActions, selectedAction, setLocation]);
 
   const approveMutation = trpc.approval.approve.useMutation({
     onSuccess: () => {

@@ -90,6 +90,7 @@ export async function sendSlackMessage(options: {
 
 interface ActionNotifyOptions {
   actionId: number;
+  actionTitle?: string | null;  // アクションのタイトル
   actionContent: string;
   userName: string;
   userId: number;
@@ -126,7 +127,7 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   const appUrl = options.appUrl || "https://tassei.vercel.app";
   const userMention = formatUserMention(options.userName, options.userSlackId);
   const deadlineText = options.deadline 
-    ? `📅 期限: ${new Date(options.deadline).toLocaleDateString("ja-JP")}`
+    ? new Date(options.deadline).toLocaleDateString("ja-JP")
     : "";
   const priorityEmoji = {
     urgent: "🔴",
@@ -135,12 +136,32 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
     low: "🟢",
   }[options.priority || "medium"] || "🟡";
 
-  const blocks = [
+  // タイトルがあればタイトル、なければ内容の先頭を表示
+  const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
+
+  const blocks: any[] = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `✨ *新しいアクションが追加されました*`,
+        text: `✨ *新しいアクションが追加されました*\n\n${userMention} さんがアクションを登録しました`,
+      },
+    },
+    {
+      type: "divider",
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*📌 タイトル*\n${displayTitle}`,
+      },
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*📝 内容*\n${options.actionContent.slice(0, 300)}${options.actionContent.length > 300 ? "..." : ""}`,
       },
     },
     {
@@ -148,46 +169,40 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
       fields: [
         {
           type: "mrkdwn",
-          text: `*担当者*\n${userMention}`,
+          text: `*👤 担当者*\n${userMention}`,
         },
         {
           type: "mrkdwn",
-          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+          text: `*⚡ 優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
         },
       ],
-    },
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `📝 *内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
-      },
     },
   ];
 
-  if (options.goalTitle) {
+  // 目標と期限を追加
+  if (options.goalTitle || deadlineText) {
+    const fields: any[] = [];
+    if (options.goalTitle) {
+      fields.push({
+        type: "mrkdwn",
+        text: `*🎯 目標*\n${options.goalTitle}`,
+      });
+    }
+    if (deadlineText) {
+      fields.push({
+        type: "mrkdwn",
+        text: `*📅 期限*\n${deadlineText}`,
+      });
+    }
     blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: `🎯 目標: ${options.goalTitle}`,
-        },
-      ],
-    } as any);
+      type: "section",
+      fields,
+    });
   }
 
-  if (deadlineText) {
-    blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: deadlineText,
-        },
-      ],
-    } as any);
-  }
+  blocks.push({
+    type: "divider",
+  });
 
   blocks.push({
     type: "actions",
@@ -197,14 +212,16 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
         text: {
           type: "plain_text",
           text: "📋 詳細を見る",
+          emoji: true,
         },
-        url: `${appUrl}/actions/${options.actionId}`,
+        url: `${appUrl}/actions?highlight=${options.actionId}`,
+        style: "primary",
       },
     ],
-  } as any);
+  });
 
   return sendSlackMessage({
-    text: `✨ ${userMention}さんが新しいアクションを追加しました: ${options.actionContent.slice(0, 50)}...`,
+    text: `✨ ${userMention} さんが新しいアクションを追加しました: ${displayTitle}`,
     blocks,
   });
 }
@@ -217,57 +234,76 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
   const userMention = formatUserMention(options.userName, options.userSlackId);
+  const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
 
-  const blocks = [
+  const blocks: any[] = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `🎉 *アクションが完了しました！*`,
+        text: `🎉 *アクションが完了しました！*\n\n${userMention} さんがアクションを完了しました`,
       },
     },
     {
-      type: "section",
-      fields: [
-        {
-          type: "mrkdwn",
-          text: `*担当者*\n${userMention}`,
-        },
-      ],
+      type: "divider",
     },
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `✅ *完了したアクション*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+        text: `*📌 タイトル*\n${displayTitle}`,
       },
     },
     {
-      type: "actions",
-      elements: [
-        {
-          type: "button",
-          text: {
-            type: "plain_text",
-            text: "👏 称賛を送る",
-          },
-          url: `${appUrl}/feedback?userId=${options.userId}`,
-          style: "primary",
-        },
-        {
-          type: "button",
-          text: {
-            type: "plain_text",
-            text: "📋 詳細を見る",
-          },
-          url: `${appUrl}/actions/${options.actionId}`,
-        },
-      ],
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*📝 内容*\n${options.actionContent.slice(0, 300)}${options.actionContent.length > 300 ? "..." : ""}`,
+      },
     },
   ];
 
+  if (options.goalTitle) {
+    blocks.push({
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*🎯 目標*\n${options.goalTitle}`,
+      },
+    });
+  }
+
+  blocks.push({
+    type: "divider",
+  });
+
+  blocks.push({
+    type: "actions",
+    elements: [
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "👏 称賛を送る",
+          emoji: true,
+        },
+        url: `${appUrl}/feedback?userId=${options.userId}`,
+        style: "primary",
+      },
+      {
+        type: "button",
+        text: {
+          type: "plain_text",
+          text: "📋 詳細を見る",
+          emoji: true,
+        },
+        url: `${appUrl}/actions?highlight=${options.actionId}`,
+      },
+    ],
+  });
+
   return sendSlackMessage({
-    text: `🎉 ${userMention}さんがアクションを完了しました: ${options.actionContent.slice(0, 50)}...`,
+    text: `🎉 ${userMention} さんがアクションを完了しました: ${displayTitle}`,
     blocks,
   });
 }
@@ -278,6 +314,7 @@ export async function notifyActionCompleted(options: ActionNotifyOptions): Promi
 
 interface ApprovalNotifyOptions {
   actionId: number;
+  actionTitle?: string | null;  // アクションのタイトル
   actionContent: string;
   requesterName: string;
   requesterId: number;
@@ -310,18 +347,39 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
     medium: "🟡",
     low: "🟢",
   }[options.priority || "medium"] || "🟡";
+  const deadlineText = options.deadline 
+    ? new Date(options.deadline).toLocaleDateString("ja-JP")
+    : "";
+  const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
 
   // 承認者が指定されている場合、その人にメンション
   const headerText = approverMention
     ? `📬 ${approverMention} *承認依頼が届きました*`
     : `📬 *承認依頼が届きました*`;
 
-  const blocks = [
+  const blocks: any[] = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: headerText,
+        text: `${headerText}\n\n${requesterMention} さんから承認依頼が届きました`,
+      },
+    },
+    {
+      type: "divider",
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*📌 タイトル*\n${displayTitle}`,
+      },
+    },
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*📝 内容*\n${options.actionContent.slice(0, 300)}${options.actionContent.length > 300 ? "..." : ""}`,
       },
     },
     {
@@ -329,62 +387,40 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
       fields: [
         {
           type: "mrkdwn",
-          text: `*申請者*\n${requesterMention}`,
+          text: `*👤 申請者*\n${requesterMention}`,
         },
         {
           type: "mrkdwn",
-          text: approverMention 
-            ? `*承認者*\n${approverMention}`
-            : `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+          text: `*⚡ 優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
         },
       ],
     },
   ];
 
-  // 承認者が指定されている場合は別途優先度を表示
-  if (approverMention) {
+  // 目標と期限を追加
+  if (options.goalTitle || deadlineText) {
+    const fields: any[] = [];
+    if (options.goalTitle) {
+      fields.push({
+        type: "mrkdwn",
+        text: `*🎯 目標*\n${options.goalTitle}`,
+      });
+    }
+    if (deadlineText) {
+      fields.push({
+        type: "mrkdwn",
+        text: `*📅 期限*\n${deadlineText}`,
+      });
+    }
     blocks.push({
       type: "section",
-      fields: [
-        {
-          type: "mrkdwn",
-          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
-        },
-      ],
-    } as any);
+      fields,
+    });
   }
 
   blocks.push({
-    type: "section",
-    text: {
-      type: "mrkdwn",
-      text: `📝 *アクション内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
-    },
+    type: "divider",
   });
-
-  if (options.goalTitle) {
-    blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: `🎯 目標: ${options.goalTitle}`,
-        },
-      ],
-    } as any);
-  }
-
-  if (options.deadline) {
-    blocks.push({
-      type: "context",
-      elements: [
-        {
-          type: "mrkdwn",
-          text: `📅 期限: ${new Date(options.deadline).toLocaleDateString("ja-JP")}`,
-        },
-      ],
-    } as any);
-  }
 
   blocks.push({
     type: "actions",
@@ -394,8 +430,9 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
         text: {
           type: "plain_text",
           text: "✅ 承認する",
+          emoji: true,
         },
-        url: `${appUrl}/actions/${options.actionId}?approve=true`,
+        url: `${appUrl}/approvals?action=${options.actionId}&do=approve`,
         style: "primary",
       },
       {
@@ -403,8 +440,9 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
         text: {
           type: "plain_text",
           text: "❌ 却下する",
+          emoji: true,
         },
-        url: `${appUrl}/actions/${options.actionId}?reject=true`,
+        url: `${appUrl}/approvals?action=${options.actionId}&do=reject`,
         style: "danger",
       },
       {
@@ -412,16 +450,18 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
         text: {
           type: "plain_text",
           text: "📋 詳細を見る",
+          emoji: true,
         },
-        url: `${appUrl}/actions/${options.actionId}`,
+        url: `${appUrl}/actions?highlight=${options.actionId}`,
       },
     ],
-  } as any);
+  });
 
   // マネージャー専用チャンネルに送信
   const notifyText = approverMention
-    ? `📬 ${approverMention} ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`
-    : `📬 ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`;
+    ? `📬 ${approverMention} ${requesterMention} さんから承認依頼: ${displayTitle}`
+    : `📬 ${requesterMention} さんから承認依頼: ${displayTitle}`;
+    
   return sendSlackMessage({
     channel: MANAGER_CHANNEL,
     text: notifyText,

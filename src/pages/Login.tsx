@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,18 @@ export default function LoginPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [returnUrl, setReturnUrl] = useState<string | null>(null);
   
   const utils = trpc.useUtils();
+  
+  // URLからreturnパラメータを取得
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ret = params.get("return");
+    if (ret) {
+      setReturnUrl(decodeURIComponent(ret));
+    }
+  }, []);
   
   // デモユーザー一覧を取得（public API）
   const { data: demoUsers = [] } = trpc.auth.demoUsers.useQuery();
@@ -25,7 +35,8 @@ export default function LoginPage() {
   const mockLogin = trpc.auth.mockLogin.useMutation({
     onSuccess: () => {
       toast.success("ログインしました！");
-      setLocation("/");
+      // returnUrlがあればそこにリダイレクト、なければホームへ
+      setLocation(returnUrl || "/");
     },
     onError: (error: { message: string }) => {
       toast.error("ログインに失敗しました", { description: error.message });

@@ -349,6 +349,7 @@ export const appRouter = router({
         const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
         notifyActionCreated({
           actionId: action.id,
+          actionTitle: action.title,  // タイトルを追加
           actionContent: action.content,
           userName: ctx.user.displayName || ctx.user.name || "ユーザー",
           userId: ctx.user.id,
@@ -367,6 +368,7 @@ export const appRouter = router({
             : null;
           notifyApprovalRequest({
             actionId: action.id,
+            actionTitle: action.title,  // タイトルを追加
             actionContent: action.content,
             requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
             requesterId: ctx.user.id,
@@ -432,6 +434,7 @@ export const appRouter = router({
         const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
         notifyActionCompleted({
           actionId: action.id,
+          actionTitle: action.title,  // タイトルを追加
           actionContent: action.content,
           userName: ctx.user.displayName || ctx.user.name || "ユーザー",
           userId: ctx.user.id,
@@ -449,6 +452,7 @@ export const appRouter = router({
         // 承認待ちになったので、マネージャーに通知
         notifyApprovalRequest({
           actionId: action.id,
+          actionTitle: action.title,  // タイトルを追加
           actionContent: action.content,
           requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
           requesterId: ctx.user.id,

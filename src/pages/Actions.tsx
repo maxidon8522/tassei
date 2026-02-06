@@ -65,7 +65,8 @@ import {
   Edit
 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { formatDistanceToNow, format } from "date-fns";
 import { ja } from "date-fns/locale";
 import ReactionButtons from "@/components/ReactionButtons";
@@ -113,10 +114,12 @@ const IMPORTANCE_OPTIONS = [
 ] as const;
 
 export default function ActionsPage() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
   const utils = trpc.useUtils();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedAction, setSelectedAction] = useState<number | null>(null);
+  const [highlightedActionId, setHighlightedActionId] = useState<number | null>(null);
   const [deleteActionId, setDeleteActionId] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState("in-progress");
   
@@ -176,6 +179,33 @@ export default function ActionsPage() {
   const { data: goals } = trpc.goal.list.useQuery();
   const { data: users } = trpc.user.list.useQuery();
   const { data: teams } = trpc.team.list.useQuery();
+  
+  // Slackからのリンク処理: ?highlight=123 でアクションをハイライト
+  useEffect(() => {
+    if (authLoading) return;
+    
+    const params = new URLSearchParams(window.location.search);
+    const highlightId = params.get("highlight");
+    
+    // 未ログインの場合はログインページにリダイレクト（戻りURLを保持）
+    if (!user && highlightId) {
+      const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+      setLocation(`/login?return=${returnUrl}`);
+      return;
+    }
+    
+    // ハイライト対象のアクションIDを設定
+    if (highlightId) {
+      const actionId = parseInt(highlightId);
+      setHighlightedActionId(actionId);
+      setSelectedAction(actionId);
+      
+      // URLからパラメータを削除（履歴を汚さない）
+      window.history.replaceState({}, "", "/actions");
+      
+      toast.info("アクションを表示しています");
+    }
+  }, [user, authLoading, setLocation]);
   
   // Collaboration and confirmation data
   const { data: collaborations, isLoading: collaborationsLoading } = trpc.collaborator.myCollaborations.useQuery();
