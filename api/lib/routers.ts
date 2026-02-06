@@ -424,26 +424,15 @@ export const appRouter = router({
         const action = await mockStore.updateActionAsync(input.id, updateData);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
 
-        // Slack通知: アクション完了
-        const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
-        notifyActionCompleted({
-          actionId: action.id,
-          actionTitle: action.title,  // タイトルを追加
-          actionContent: action.content,
-          userName: ctx.user.displayName || ctx.user.name || "ユーザー",
-          userId: ctx.user.id,
-          userSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
-          userSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
-          goalTitle: goal?.title || undefined,
-        }).catch(console.error);
-
         // 承認依頼先のユーザー情報を取得（完了時に指定 or 作成時に設定済み）
+        const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
         const approvalRequestedToId = input.approvalRequestedToId || (existingAction as any).approvalRequestedToId;
         const approver = approvalRequestedToId 
           ? await mockStore.getUserByIdAsync(approvalRequestedToId)
           : null;
 
         // 承認依頼を承認者のDMに送信（承認者が指定されている場合のみ）
+        // チャンネルへの完了通知は送らない
         notifyApprovalRequest({
           actionId: action.id,
           actionTitle: action.title,
