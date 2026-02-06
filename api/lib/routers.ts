@@ -290,6 +290,7 @@ export const appRouter = router({
         deadline: z.coerce.date().optional(),
         mentionUserIds: z.array(z.number()).optional(),
         collaboratorUserIds: z.array(z.number()).optional(),
+        approvalRequestedToId: z.number().optional(),  // 承認依頼先のユーザーID
       }))
       .mutation(async ({ ctx, input }) => {
         const action = await mockStore.createActionAsync({
@@ -315,6 +316,7 @@ export const appRouter = router({
           importance: input.importance || "medium",
           deadline: input.deadline || null,
           approvalStatus: "pending",
+          approvalRequestedToId: input.approvalRequestedToId || null,  // 承認依頼先
           approvedById: null,
           approvedAt: null,
           approvalComment: null,
@@ -359,13 +361,21 @@ export const appRouter = router({
 
         // 承認が必要な場合、マネージャーに通知
         if (action.approvalStatus === "pending") {
+          // 承認依頼先のユーザー情報を取得
+          const approver = input.approvalRequestedToId 
+            ? await mockStore.getUserByIdAsync(input.approvalRequestedToId)
+            : null;
           notifyApprovalRequest({
             actionId: action.id,
             actionContent: action.content,
             requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
             requesterId: ctx.user.id,
-            requesterSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
-            requesterSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
+            requesterSlackId: (ctx.user as any).slackUserId,
+            requesterSlackUsername: (ctx.user as any).slackUsername,
+            approverName: approver?.displayName || approver?.name || undefined,
+            approverId: approver?.id,
+            approverSlackId: (approver as any)?.slackUserId,
+            approverSlackUsername: (approver as any)?.slackUsername,
             goalTitle: goal?.title || undefined,
             deadline: action.deadline,
             priority: action.priority,
@@ -402,12 +412,20 @@ export const appRouter = router({
       }),
 
     complete: protectedProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ 
+        id: z.number(),
+        approvalRequestedToId: z.number().optional(),  // 承認依頼先のユーザーID
+      }))
       .mutation(async ({ ctx, input }) => {
-        const action = await mockStore.updateActionAsync(input.id, {
+        const updateData: any = {
           actionStatus: "completed",
           approvalStatus: "pending",
-        });
+        };
+        // 承認依頼先が指定されていれば更新
+        if (input.approvalRequestedToId) {
+          updateData.approvalRequestedToId = input.approvalRequestedToId;
+        }
+        const action = await mockStore.updateActionAsync(input.id, updateData);
         if (!action) throw new TRPCError({ code: "NOT_FOUND" });
 
         // Slack通知: アクション完了
@@ -422,14 +440,24 @@ export const appRouter = router({
           goalTitle: goal?.title || undefined,
         }).catch(console.error);
 
+        // 承認依頼先のユーザー情報を取得
+        const approvalRequestedToId = input.approvalRequestedToId || (action as any).approvalRequestedToId;
+        const approver = approvalRequestedToId 
+          ? await mockStore.getUserByIdAsync(approvalRequestedToId)
+          : null;
+
         // 承認待ちになったので、マネージャーに通知
         notifyApprovalRequest({
           actionId: action.id,
           actionContent: action.content,
           requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
           requesterId: ctx.user.id,
-          requesterSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
-          requesterSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
+          requesterSlackId: (ctx.user as any).slackUserId,
+          requesterSlackUsername: (ctx.user as any).slackUsername,
+          approverName: approver?.displayName || approver?.name || undefined,
+          approverId: approver?.id,
+          approverSlackId: (approver as any)?.slackUserId,
+          approverSlackUsername: (approver as any)?.slackUsername,
           goalTitle: goal?.title || undefined,
           deadline: action.deadline,
           priority: action.priority,
@@ -441,6 +469,19 @@ export const appRouter = router({
     approve: protectedProcedure
       .input(z.object({ id: z.number(), comment: z.string().optional() }))
       .mutation(async ({ ctx, input }) => {
+        // まず現在のアクションを取得して権限チェック
+        const existingAction = await mockStore.getActionByIdAsync(input.id);
+        if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
+
+        // 承認依頼先が指定されている場合、その人のみ承認可能
+        const requestedToId = (existingAction as any).approvalRequestedToId;
+        if (requestedToId && requestedToId !== ctx.user.id) {
+          throw new TRPCError({ 
+            code: "FORBIDDEN", 
+            message: "この承認依頼はあなた宛てではありません。指定された承認者のみが承認できます。" 
+          });
+        }
+
         const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "approved",
           approvalStatus: "approved",
@@ -478,6 +519,19 @@ export const appRouter = router({
     reject: protectedProcedure
       .input(z.object({ id: z.number(), reason: z.string() }))
       .mutation(async ({ ctx, input }) => {
+        // まず現在のアクションを取得して権限チェック
+        const existingAction = await mockStore.getActionByIdAsync(input.id);
+        if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
+
+        // 承認依頼先が指定されている場合、その人のみ却下可能
+        const requestedToId = (existingAction as any).approvalRequestedToId;
+        if (requestedToId && requestedToId !== ctx.user.id) {
+          throw new TRPCError({ 
+            code: "FORBIDDEN", 
+            message: "この承認依頼はあなた宛てではありません。指定された承認者のみが却下できます。" 
+          });
+        }
+
         const action = await mockStore.updateActionAsync(input.id, {
           actionStatus: "rejected",
           approvalStatus: "rejected",

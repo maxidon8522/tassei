@@ -283,6 +283,10 @@ interface ApprovalNotifyOptions {
   requesterId: number;
   requesterSlackId?: string | null;  // 申請者のSlack ID
   requesterSlackUsername?: string | null;  // 申請者のSlack表示名
+  approverName?: string;  // 承認者の名前
+  approverId?: number;  // 承認者のID
+  approverSlackId?: string | null;  // 承認者のSlack ID（メンション用）
+  approverSlackUsername?: string | null;  // 承認者のSlack表示名
   goalTitle?: string;
   deadline?: Date | null;
   priority?: string;
@@ -297,6 +301,9 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
 
   const appUrl = options.appUrl || "https://tassei.vercel.app";
   const requesterMention = formatUserMention(options.requesterName, options.requesterSlackId);
+  const approverMention = options.approverSlackId 
+    ? formatUserMention(options.approverName || "承認者", options.approverSlackId)
+    : null;
   const priorityEmoji = {
     urgent: "🔴",
     high: "🟠",
@@ -304,12 +311,17 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
     low: "🟢",
   }[options.priority || "medium"] || "🟡";
 
+  // 承認者が指定されている場合、その人にメンション
+  const headerText = approverMention
+    ? `📬 ${approverMention} *承認依頼が届きました*`
+    : `📬 *承認依頼が届きました*`;
+
   const blocks = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `📬 *承認依頼が届きました*`,
+        text: headerText,
       },
     },
     {
@@ -321,18 +333,34 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
         },
         {
           type: "mrkdwn",
-          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+          text: approverMention 
+            ? `*承認者*\n${approverMention}`
+            : `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
         },
       ],
     },
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `📝 *アクション内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
-      },
-    },
   ];
+
+  // 承認者が指定されている場合は別途優先度を表示
+  if (approverMention) {
+    blocks.push({
+      type: "section",
+      fields: [
+        {
+          type: "mrkdwn",
+          text: `*優先度*\n${priorityEmoji} ${options.priority || "medium"}`,
+        },
+      ],
+    } as any);
+  }
+
+  blocks.push({
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: `📝 *アクション内容*\n${options.actionContent.slice(0, 200)}${options.actionContent.length > 200 ? "..." : ""}`,
+    },
+  });
 
   if (options.goalTitle) {
     blocks.push({
@@ -391,9 +419,12 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
   } as any);
 
   // マネージャー専用チャンネルに送信
+  const notifyText = approverMention
+    ? `📬 ${approverMention} ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`
+    : `📬 ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`;
   return sendSlackMessage({
     channel: MANAGER_CHANNEL,
-    text: `📬 ${requesterMention}さんから承認依頼が届きました: ${options.actionContent.slice(0, 50)}...`,
+    text: notifyText,
     blocks,
   });
 }

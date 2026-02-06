@@ -99,6 +99,7 @@ export const actions = pgTable("actions", {
   importance: importanceEnum("importance").default("medium").notNull(),
   deadline: timestamp("deadline"),
   approvalStatus: approvalStatusEnum("approval_status").default("pending").notNull(),
+  approvalRequestedToId: integer("approval_requested_to_id"),  // 承認依頼先のユーザーID（この人のみ承認可能）
   approvedById: integer("approved_by_id"),
   approvedAt: timestamp("approved_at"),
   approvalComment: text("approval_comment"),

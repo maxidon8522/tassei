@@ -149,6 +149,11 @@ export default function ActionsPage() {
   } | null>(null);
   const [praiseContent, setPraiseContent] = useState("");
   
+  // 承認者選択ダイアログ
+  const [approverSelectOpen, setApproverSelectOpen] = useState(false);
+  const [completingActionId, setCompletingActionId] = useState<number | null>(null);
+  const [selectedApproverId, setSelectedApproverId] = useState<number | null>(null);
+  
   const [newAction, setNewAction] = useState({
     title: "", // 定量的な成果を含む一言要約
     content: "", // 背景、行動内容、関係者、成果などの詳細
@@ -237,6 +242,9 @@ export default function ActionsPage() {
       utils.action.inProgress.invalidate();
       utils.action.pending.invalidate();
       utils.action.list.invalidate();
+      setApproverSelectOpen(false);
+      setCompletingActionId(null);
+      setSelectedApproverId(null);
       toast.success("✅ アクションを完了しました", {
         description: "承認待ちに移動しました",
       });
@@ -1174,7 +1182,10 @@ export default function ActionsPage() {
                           size="sm"
                           className="rounded-xl bg-green-600 hover:bg-green-700"
                           onClick={() => {
-                            completeAction.mutate({ id: action.id });
+                            // 承認者選択ダイアログを開く
+                            setCompletingActionId(action.id);
+                            setSelectedApproverId(null);
+                            setApproverSelectOpen(true);
                           }}
                         >
                           <CheckCircle className="h-4 w-4 mr-1" />
@@ -2600,6 +2611,88 @@ export default function ActionsPage() {
               </DialogFooter>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 承認者選択ダイアログ */}
+      <Dialog open={approverSelectOpen} onOpenChange={setApproverSelectOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Send className="h-5 w-5 text-primary" />
+              承認者を選択
+            </DialogTitle>
+            <DialogDescription>
+              このアクションの承認を依頼するマネージャーを選択してください。
+              選択したマネージャーのみが承認・却下を行えます。
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <Select
+              value={selectedApproverId?.toString() || ""}
+              onValueChange={(value) => setSelectedApproverId(value ? parseInt(value) : null)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="承認者を選択..." />
+              </SelectTrigger>
+              <SelectContent>
+                {users?.filter(u => u.position === "manager" || u.position === "ceo").map((manager) => (
+                  <SelectItem key={manager.id} value={manager.id.toString()}>
+                    <div className="flex items-center gap-2">
+                      {manager.position === "ceo" ? (
+                        <Crown className="h-4 w-4 text-amber-500" />
+                      ) : (
+                        <Shield className="h-4 w-4 text-blue-500" />
+                      )}
+                      <span>{manager.displayName || manager.name}</span>
+                      <span className="text-muted-foreground text-xs">
+                        ({manager.position === "ceo" ? "CEO" : "マネージャー"})
+                      </span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            {!selectedApproverId && (
+              <p className="text-xs text-muted-foreground mt-2">
+                ※ 承認者を選択しない場合、すべてのマネージャーが承認可能になります
+              </p>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setApproverSelectOpen(false);
+                setCompletingActionId(null);
+                setSelectedApproverId(null);
+              }}
+            >
+              キャンセル
+            </Button>
+            <Button
+              onClick={() => {
+                if (completingActionId) {
+                  completeAction.mutate({
+                    id: completingActionId,
+                    approvalRequestedToId: selectedApproverId || undefined,
+                  });
+                }
+              }}
+              disabled={completeAction.isPending}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {completeAction.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <CheckCircle className="h-4 w-4 mr-2" />
+              )}
+              完了して承認依頼
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
