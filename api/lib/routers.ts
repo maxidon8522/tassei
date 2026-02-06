@@ -419,6 +419,13 @@ export const appRouter = router({
         approvalRequestedToId: z.number().optional(),  // 承認依頼先のユーザーID
       }))
       .mutation(async ({ ctx, input }) => {
+        // まず現在のアクションを取得
+        const existingAction = await mockStore.getActionByIdAsync(input.id);
+        if (!existingAction) throw new TRPCError({ code: "NOT_FOUND" });
+        
+        // すでに承認待ちの場合は、承認依頼を再送信しない
+        const wasAlreadyPending = existingAction.approvalStatus === "pending";
+        
         const updateData: any = {
           actionStatus: "completed",
           approvalStatus: "pending",
@@ -449,23 +456,26 @@ export const appRouter = router({
           ? await mockStore.getUserByIdAsync(approvalRequestedToId)
           : null;
 
-        // 承認待ちになったので、マネージャーに通知
-        notifyApprovalRequest({
-          actionId: action.id,
-          actionTitle: action.title,  // タイトルを追加
-          actionContent: action.content,
-          requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
-          requesterId: ctx.user.id,
-          requesterSlackId: (ctx.user as any).slackUserId,
-          requesterSlackUsername: (ctx.user as any).slackUsername,
-          approverName: approver?.displayName || approver?.name || undefined,
-          approverId: approver?.id,
-          approverSlackId: (approver as any)?.slackUserId,
-          approverSlackUsername: (approver as any)?.slackUsername,
-          goalTitle: goal?.title || undefined,
-          deadline: action.deadline,
-          priority: action.priority,
-        }).catch(console.error);
+        // すでに承認待ちだった場合は再送信しない（作成時に既に送信済み）
+        if (!wasAlreadyPending) {
+          // 承認待ちになったので、マネージャーに通知
+          notifyApprovalRequest({
+            actionId: action.id,
+            actionTitle: action.title,  // タイトルを追加
+            actionContent: action.content,
+            requesterName: ctx.user.displayName || ctx.user.name || "ユーザー",
+            requesterId: ctx.user.id,
+            requesterSlackId: (ctx.user as any).slackUserId,
+            requesterSlackUsername: (ctx.user as any).slackUsername,
+            approverName: approver?.displayName || approver?.name || undefined,
+            approverId: approver?.id,
+            approverSlackId: (approver as any)?.slackUserId,
+            approverSlackUsername: (approver as any)?.slackUsername,
+            goalTitle: goal?.title || undefined,
+            deadline: action.deadline,
+            priority: action.priority,
+          }).catch(console.error);
+        }
 
         return { success: true, action };
       }),

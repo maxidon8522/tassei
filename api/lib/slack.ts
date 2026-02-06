@@ -475,12 +475,15 @@ export async function notifyApprovalRequest(options: ApprovalNotifyOptions): Pro
   // 通知テキスト（Slack名を使用）
   const notifyText = `📬 ${requesterDisplayName} さんから承認依頼: ${displayTitle}`;
   
-  // 承認者が指定されている場合は、その人のDMに送信
-  // 承認者のSlack IDがあればDM、なければマネージャーチャンネルに送信
-  const targetChannel = options.approverSlackId || MANAGER_CHANNEL;
+  // 承認者のSlack IDがある場合のみ、その人のDMに送信
+  // 承認者が指定されていない、またはSlack連携されていない場合は送信しない
+  if (!options.approverSlackId) {
+    console.log("[Slack] 承認依頼: 承認者のSlack IDがないため送信スキップ");
+    return false;
+  }
     
   return sendSlackMessage({
-    channel: targetChannel,
+    channel: options.approverSlackId,  // 承認者のDMに送信
     text: notifyText,
     blocks,
   });
