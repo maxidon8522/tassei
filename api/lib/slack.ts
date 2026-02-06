@@ -96,6 +96,11 @@ interface ActionNotifyOptions {
   userId: number;
   userSlackId?: string | null;  // Slack IDがあればメンション可能
   userSlackUsername?: string | null;  // Slackメンション時の表示名
+  collaborators?: Array<{  // 共同作業者の情報
+    name: string;
+    slackId?: string | null;
+    slackUsername?: string | null;
+  }>;
   goalTitle?: string;
   deadline?: Date | null;
   priority?: string;
@@ -143,12 +148,19 @@ export async function notifyActionCreated(options: ActionNotifyOptions): Promise
   // タイトルがあればタイトル、なければ内容の先頭を表示
   const displayTitle = options.actionTitle || options.actionContent.slice(0, 50);
 
+  // 共同作業者のメンション
+  const collaboratorMentions = options.collaborators?.length
+    ? options.collaborators
+        .map(c => formatUserMention(c.name, c.slackId, c.slackUsername))
+        .join(" ")
+    : "";
+
   const blocks: any[] = [
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `✨ *新しいアクションが追加されました*\n\n${userMention} さんがアクションを登録しました`,
+        text: `✨ *新しいアクションが追加されました*\n\n${userMention} さんがアクションを登録しました${collaboratorMentions ? `\n👥 共同作業者: ${collaboratorMentions}` : ""}`,
       },
     },
     {

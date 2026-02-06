@@ -345,7 +345,14 @@ export const appRouter = router({
           }
         }
 
-        // Slack通知: アクション作成
+        // 共同作業者の情報を取得（Slack通知用）
+        const collaborators = input.collaboratorUserIds?.length 
+          ? await Promise.all(
+              input.collaboratorUserIds.map(id => mockStore.getUserByIdAsync(id))
+            )
+          : [];
+
+        // Slack通知: アクション作成（共同作業者をメンション）
         const goal = action.goalId ? await mockStore.getGoalByIdAsync(action.goalId) : null;
         notifyActionCreated({
           actionId: action.id,
@@ -355,6 +362,11 @@ export const appRouter = router({
           userId: ctx.user.id,
           userSlackId: (ctx.user as any).slackUserId,  // Slackメンション用
           userSlackUsername: (ctx.user as any).slackUsername,  // Slack表示名
+          collaborators: collaborators.filter(c => c !== null).map(c => ({
+            name: c.displayName || c.name || "ユーザー",
+            slackId: (c as any).slackUserId,
+            slackUsername: (c as any).slackUsername,
+          })),
           goalTitle: goal?.title || undefined,
           deadline: action.deadline,
           priority: action.priority,
